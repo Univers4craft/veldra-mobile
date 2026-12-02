@@ -1,0 +1,176 @@
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme.dart';
+
+/// Contenu HTML produit par le site (déjà assaini côté serveur).
+class SiteHtml extends StatelessWidget {
+  const SiteHtml(this.html, {super.key});
+  final String html;
+
+  @override
+  Widget build(BuildContext context) {
+    return HtmlWidget(
+      html,
+      textStyle: const TextStyle(fontSize: 15, height: 1.4, color: VeldraColors.text),
+      // Les images du site exigent une session : elles ne sont pas chargées
+      // depuis le contenu, seulement signalées.
+      customWidgetBuilder: (element) => element.localName == 'img'
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.image_outlined, size: 18, color: VeldraColors.textMuted),
+                  SizedBox(width: 6),
+                  Text('Image (visible sur le site)', style: TextStyle(color: VeldraColors.textMuted, fontSize: 13)),
+                ],
+              ),
+            )
+          : null,
+    );
+  }
+}
+
+/// Message d'erreur avec bouton « Réessayer ».
+class ErrorState extends StatelessWidget {
+  const ErrorState({super.key, required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off, size: 48, color: VeldraColors.textMuted),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            OutlinedButton(onPressed: onRetry, child: const Text('Réessayer')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: VeldraColors.textMuted),
+            const SizedBox(height: 12),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: VeldraColors.textMuted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Petite pastille colorée (freeleech, exclusif, résolution…).
+class Pill extends StatelessWidget {
+  const Pill(this.text, {super.key, this.color = VeldraColors.primary});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(6)),
+      child: Text(
+        text,
+        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// Zone de saisie avec bouton d'envoi, pour les réponses.
+class ReplyBar extends StatefulWidget {
+  const ReplyBar({super.key, required this.hint, required this.onSend, this.maxLength = 20000});
+  final String hint;
+  final Future<bool> Function(String text) onSend;
+  final int maxLength;
+
+  @override
+  State<ReplyBar> createState() => _ReplyBarState();
+}
+
+class _ReplyBarState extends State<ReplyBar> {
+  final _controller = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    final ok = await widget.onSend(text);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) _controller.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        decoration: const BoxDecoration(
+          color: VeldraColors.surface,
+          border: Border(top: BorderSide(color: VeldraColors.border)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                minLines: 1,
+                maxLines: 5,
+                maxLength: widget.maxLength,
+                decoration: InputDecoration(hintText: widget.hint, counterText: '', isDense: true),
+              ),
+            ),
+            const SizedBox(width: 6),
+            IconButton.filled(
+              tooltip: 'Envoyer',
+              onPressed: _busy ? null : _send,
+              icon: _busy
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.send),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void toast(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}

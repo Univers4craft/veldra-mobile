@@ -43,19 +43,13 @@ class ChatBubble extends StatelessWidget {
               children: [
                 Text(
                   m.author,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: m.staff ? VeldraColors.accent : VeldraColors.text,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w600, color: m.staff ? VeldraColors.accent : VeldraColors.text),
                 ),
                 if (m.staff && m.role.isNotEmpty) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: VeldraColors.accent.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
+                    decoration: BoxDecoration(color: VeldraColors.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
                     child: Text(m.role, style: const TextStyle(fontSize: 11, color: VeldraColors.accent)),
                   ),
                 ],
@@ -68,10 +62,7 @@ class ChatBubble extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
             margin: const EdgeInsets.only(top: 3),
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-            decoration: BoxDecoration(
-              color: bubbleColor,
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: BoxDecoration(color: bubbleColor, borderRadius: BorderRadius.circular(14)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [

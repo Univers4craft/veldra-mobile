@@ -18,11 +18,14 @@ class ChatApi {
   Future<ChatInfo> info() async => ChatInfo.fromJson(await _client.get('/chat/salons'));
 
   Future<ChatPage> messages(String slug, {int after = 0, int before = 0, List<int> visible = const []}) async {
-    final data = await _client.get('/chat/$slug/messages', query: {
-      if (after > 0) 'after': '$after',
-      if (before > 0) 'before': '$before',
-      if (visible.isNotEmpty) 'ids': visible.take(400).join(','),
-    });
+    final data = await _client.get(
+      '/chat/$slug/messages',
+      query: {
+        if (after > 0) 'after': '$after',
+        if (before > 0) 'before': '$before',
+        if (visible.isNotEmpty) 'ids': visible.take(400).join(','),
+      },
+    );
 
     final reactions = <int, List<ChatReaction>>{};
     final raw = data['reactions'];

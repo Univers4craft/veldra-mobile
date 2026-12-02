@@ -9,11 +9,13 @@ L'application parle uniquement au site, par son API mobile. Elle ne contient auc
 | Section | État |
 |---|---|
 | Connexion (pseudo, mot de passe, code secret) | ✅ |
+| Accueil : dernières sorties, exclusivités, messages non lus | ✅ |
 | Chat, avec ses salons, réactions, signalements | ✅ |
+| Messagerie privée et groupes | ✅ |
+| Forum : lecture, réponses, nouveaux sujets, « j'aime » | ✅ |
+| Torrents : recherche, fiches, captures, commentaires, favoris | ✅ |
+| Mini-jeux, dont Mines et Tower, avec bonus de chance mobile | ✅ |
 | Compte : statistiques, appareils connectés, déconnexion | ✅ |
-| Accueil : dernières sorties et messages privés | 🔜 |
-| Forum, torrents, favoris | 🔜 |
-| Mini-jeux avec bonus de chance mobile | 🔜 |
 
 ## Installer sur Android
 
@@ -44,7 +46,9 @@ Publier sur l'App Store demande un compte développeur Apple payant, que le proj
 
 ## Les jeux et le bonus mobile
 
-Les mini-jeux arriveront dans une prochaine version, avec des chances de gain légèrement meilleures que sur le web. Ce bonus est calculé **par le serveur**, d'après la session mobile, jamais par l'application : la modifier ne change rien. Son réglage est public et visible dans le code du site.
+Les mini-jeux se jouent avec vos points bonus, comme sur le site. Depuis l'application, certains jeux ont une **seconde chance** : une partie entièrement perdue peut être rejouée gratuitement, une fois. Le pourcentage s'affiche sur chaque jeu concerné.
+
+Ce bonus est calculé **par le serveur**, d'après la session de l'application, jamais par l'application elle-même : la modifier ne change rien. Il est plafonné jeu par jeu pour qu'aucun jeu ne devienne rentable. La règle complète est publique, dans le dépôt du site (`docs/api-mobile.md`, classe `MobileGameBonus`).
 
 ## Développer
 
@@ -69,9 +73,9 @@ L'API utilisée est décrite dans le dépôt du site, fichier `docs/api-mobile.m
 
 ```
 lib/
-  api/        client HTTP, modèles et accès au chat
+  api/        client HTTP, modèles, chat, contenus et jeux
   state/      état de connexion (jeton dans le stockage chiffré)
-  screens/    écrans : connexion, chat, compte…
+  screens/    écrans : connexion, accueil, chat, forum, torrents, jeux…
   widgets/    composants réutilisables
 ```
 

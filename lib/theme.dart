@@ -20,12 +20,7 @@ ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: VeldraColors.primary,
     brightness: Brightness.dark,
-  ).copyWith(
-    primary: VeldraColors.primary,
-    secondary: VeldraColors.accent,
-    surface: VeldraColors.surface,
-    error: VeldraColors.danger,
-  );
+  ).copyWith(primary: VeldraColors.primary, secondary: VeldraColors.accent, surface: VeldraColors.surface, error: VeldraColors.danger);
 
   return ThemeData(
     useMaterial3: true,
@@ -57,9 +52,6 @@ ThemeData buildTheme() {
         borderSide: BorderSide(color: VeldraColors.border),
       ),
     ),
-    navigationBarTheme: const NavigationBarThemeData(
-      backgroundColor: VeldraColors.surface,
-      indicatorColor: Color(0x334F7CFF),
-    ),
+    navigationBarTheme: const NavigationBarThemeData(backgroundColor: VeldraColors.surface, indicatorColor: Color(0x334F7CFF)),
   );
 }

@@ -120,11 +120,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (slug == null) return;
     try {
       final last = _messages.isEmpty ? 0 : _messages.last.id;
-      final page = await _api.messages(
-        slug,
-        after: last,
-        visible: _messages.map((m) => m.id).toList(),
-      );
+      final page = await _api.messages(slug, after: last, visible: _messages.map((m) => m.id).toList());
       if (!mounted || _channel != slug) return;
       setState(() {
         if (_messages.isNotEmpty) {
@@ -260,11 +256,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   String _duration(int hours) => switch (hours) {
-        1 => '1 heure',
-        24 => '1 jour',
-        168 => '1 semaine',
-        _ => '$hours heures',
-      };
+    1 => '1 heure',
+    24 => '1 jour',
+    168 => '1 semaine',
+    _ => '$hours heures',
+  };
 
   Future<void> _react(ChatMessage m, String emoji) async {
     try {
@@ -330,11 +326,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           if (online != null)
             Padding(
               padding: const EdgeInsets.only(right: 16),
-              child: Row(children: [
-                const Icon(Icons.circle, size: 10, color: VeldraColors.success),
-                const SizedBox(width: 6),
-                Text('$online en ligne'),
-              ]),
+              child: Row(
+                children: [
+                  const Icon(Icons.circle, size: 10, color: VeldraColors.success),
+                  const SizedBox(width: 6),
+                  Text('$online en ligne'),
+                ],
+              ),
             ),
         ],
         bottom: info == null || info.channels.length < 2
@@ -350,11 +348,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       for (final c in info.channels)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(c.name),
-                            selected: c.slug == _channel,
-                            onSelected: (_) => _openChannel(c.slug),
-                          ),
+                          child: ChoiceChip(label: Text(c.name), selected: c.slug == _channel, onSelected: (_) => _openChannel(c.slug)),
                         ),
                     ],
                   ),
@@ -389,12 +383,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     },
                   ),
           ),
-          _Composer(
-            controller: _input,
-            info: info,
-            sending: _sending,
-            onSend: _send,
-          ),
+          _Composer(controller: _input, info: info, sending: _sending, onSend: _send),
         ],
       ),
     );
@@ -439,11 +428,7 @@ class _Composer extends StatelessWidget {
                       maxLength: info?.maxLength ?? 500,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => onSend(),
-                      decoration: const InputDecoration(
-                        hintText: 'Votre message…',
-                        counterText: '',
-                        isDense: true,
-                      ),
+                      decoration: const InputDecoration(hintText: 'Votre message…', counterText: '', isDense: true),
                     ),
                   ),
                   const SizedBox(width: 6),

@@ -20,3 +20,10 @@ String shortDate(String raw) {
   if (parsed == null) return raw;
   return DateFormat('dd/MM/yyyy').format(parsed);
 }
+
+/// « AAAA-MM-JJ HH:MM:SS » → « JJ/MM à HH:MM ».
+String shortDateTime(String raw) {
+  final parsed = DateTime.tryParse(raw.replaceFirst(' ', 'T'));
+  if (parsed == null) return raw;
+  return DateFormat("dd/MM 'à' HH:mm").format(parsed);
+}

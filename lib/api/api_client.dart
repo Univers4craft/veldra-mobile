@@ -13,8 +13,8 @@ import 'api_exception.dart';
 /// Aucune règle métier n'est décidée ici : le site valide tout.
 class ApiClient {
   ApiClient({http.Client? http_, String? baseUrl})
-      : _http = http_ ?? http.Client(),
-        _base = (baseUrl ?? AppConfig.siteUrl) + AppConfig.apiPrefix;
+    : _http = http_ ?? http.Client(),
+      _base = (baseUrl ?? AppConfig.siteUrl) + AppConfig.apiPrefix;
 
   final http.Client _http;
   final String _base;
@@ -25,6 +25,12 @@ class ApiClient {
 
   static const Duration _timeout = Duration(seconds: 20);
 
+  /// Adresse complète d'une route de l'API.
+  String url(String path) => _base + path;
+
+  /// En-têtes d'authentification, pour les images chargées hors du client.
+  Map<String, String> get authHeaders => {if (token != null) 'Authorization': 'Bearer $token'};
+
   Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) {
     final uri = Uri.parse(_base + path).replace(queryParameters: query);
     return _send(() => _http.get(uri, headers: _headers()));
@@ -32,18 +38,14 @@ class ApiClient {
 
   Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body]) {
     final uri = Uri.parse(_base + path);
-    return _send(() => _http.post(
-          uri,
-          headers: _headers(json: true),
-          body: jsonEncode(body ?? <String, dynamic>{}),
-        ));
+    return _send(() => _http.post(uri, headers: _headers(json: true), body: jsonEncode(body ?? <String, dynamic>{})));
   }
 
   Map<String, String> _headers({bool json = false}) => {
-        'Accept': 'application/json',
-        if (json) 'Content-Type': 'application/json; charset=utf-8',
-        if (token != null) 'Authorization': 'Bearer $token',
-      };
+    'Accept': 'application/json',
+    if (json) 'Content-Type': 'application/json; charset=utf-8',
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
 
   Future<Map<String, dynamic>> _send(Future<http.Response> Function() call) async {
     final http.Response response;
@@ -66,6 +68,12 @@ class ApiClient {
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
+      return data;
+    }
+
+    // Partie refusée par le site (solde, choix invalide) : même format qu'un
+    // résultat, avec `ok: false` et le message à afficher.
+    if (response.statusCode == 422 && data['ok'] == false && data.containsKey('game')) {
       return data;
     }
 

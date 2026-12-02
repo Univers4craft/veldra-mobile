@@ -87,11 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         autofillHints: const [AutofillHints.username],
                         textInputAction: TextInputAction.next,
                         maxLength: 32,
-                        decoration: const InputDecoration(
-                          labelText: 'Pseudo',
-                          prefixIcon: Icon(Icons.person_outline),
-                          counterText: '',
-                        ),
+                        decoration: const InputDecoration(labelText: 'Pseudo', prefixIcon: Icon(Icons.person_outline), counterText: ''),
                         validator: (v) => (v ?? '').trim().isEmpty ? 'Renseignez votre pseudo.' : null,
                       ),
                       const SizedBox(height: 14),

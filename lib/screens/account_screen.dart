@@ -94,11 +94,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   subtitle: Text('Connecté le ${shortDate(s.createdAt)} · expire le ${shortDate(s.expiresAt)}'),
                   trailing: s.current
                       ? null
-                      : IconButton(
-                          tooltip: 'Déconnecter cet appareil',
-                          icon: const Icon(Icons.logout),
-                          onPressed: () => _revoke(s),
-                        ),
+                      : IconButton(tooltip: 'Déconnecter cet appareil', icon: const Icon(Icons.logout), onPressed: () => _revoke(s)),
                 ),
               ),
             const SizedBox(height: 24),
@@ -106,10 +102,7 @@ class _AccountScreenState extends State<AccountScreen> {
               onPressed: _logout,
               icon: const Icon(Icons.logout),
               label: const Text('Se déconnecter'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: VeldraColors.danger,
-                minimumSize: const Size.fromHeight(48),
-              ),
+              style: OutlinedButton.styleFrom(foregroundColor: VeldraColors.danger, minimumSize: const Size.fromHeight(48)),
             ),
           ],
         ),
@@ -180,15 +173,15 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: VeldraColors.surfaceRaised,
-        borderRadius: BorderRadius.circular(10),
-      ),
+      decoration: BoxDecoration(color: VeldraColors.surfaceRaised, borderRadius: BorderRadius.circular(10)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: const TextStyle(color: VeldraColors.textMuted, fontSize: 12)),
-          Text(value, style: TextStyle(fontWeight: FontWeight.w600, color: color ?? VeldraColors.text)),
+          Text(
+            value,
+            style: TextStyle(fontWeight: FontWeight.w600, color: color ?? VeldraColors.text),
+          ),
         ],
       ),
     );

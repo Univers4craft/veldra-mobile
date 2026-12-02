@@ -12,8 +12,7 @@ import '../api/models.dart';
 /// Trousseau iOS). Ni le mot de passe ni le code secret ne sont jamais
 /// conservés : ils ne servent qu'à la requête de connexion.
 class SessionState extends ChangeNotifier {
-  SessionState(this.client, {FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage() {
+  SessionState(this.client, {FlutterSecureStorage? storage}) : _storage = storage ?? const FlutterSecureStorage() {
     client.onSessionExpired = _expired;
   }
 
@@ -77,10 +76,7 @@ class SessionState extends ChangeNotifier {
 
   Future<List<MobileSession>> sessions() async {
     final data = await client.get('/sessions');
-    return [
-      for (final s in (data['sessions'] as List? ?? const []))
-        MobileSession.fromJson(Map<String, dynamic>.from(s as Map)),
-    ];
+    return [for (final s in (data['sessions'] as List? ?? const [])) MobileSession.fromJson(Map<String, dynamic>.from(s as Map))];
   }
 
   Future<void> revoke(int id) => client.post('/sessions/$id/revoquer');

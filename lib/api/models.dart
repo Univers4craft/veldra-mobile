@@ -49,11 +49,8 @@ class ChatChannel {
 
 class ChatReaction {
   ChatReaction(this.emoji, this.count, this.mine);
-  factory ChatReaction.fromJson(Map<String, dynamic> j) => ChatReaction(
-        (j['emoji'] ?? '').toString(),
-        (j['count'] as num?)?.toInt() ?? 0,
-        j['mine'] == true,
-      );
+  factory ChatReaction.fromJson(Map<String, dynamic> j) =>
+      ChatReaction((j['emoji'] ?? '').toString(), (j['count'] as num?)?.toInt() ?? 0, j['mine'] == true);
   final String emoji;
   final int count;
   final bool mine;
@@ -75,18 +72,18 @@ class ChatMessage {
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
-        id: (j['id'] as num).toInt(),
-        userId: (j['user_id'] as num?)?.toInt() ?? 0,
-        author: (j['author'] ?? '').toString(),
-        content: (j['content'] ?? '').toString(),
-        time: (j['time'] ?? '').toString(),
-        date: (j['date'] ?? '').toString(),
-        staff: j['staff'] == true,
-        role: (j['role'] ?? '').toString(),
-        mine: j['mine'] == true,
-        canDelete: j['can_delete'] == true,
-        canMute: j['can_mute'] == true,
-      );
+    id: (j['id'] as num).toInt(),
+    userId: (j['user_id'] as num?)?.toInt() ?? 0,
+    author: (j['author'] ?? '').toString(),
+    content: (j['content'] ?? '').toString(),
+    time: (j['time'] ?? '').toString(),
+    date: (j['date'] ?? '').toString(),
+    staff: j['staff'] == true,
+    role: (j['role'] ?? '').toString(),
+    mine: j['mine'] == true,
+    canDelete: j['can_delete'] == true,
+    canMute: j['can_mute'] == true,
+  );
 
   final int id;
   final int userId;
@@ -115,18 +112,17 @@ class ChatInfo {
   });
 
   factory ChatInfo.fromJson(Map<String, dynamic> j) => ChatInfo(
-        channels: [
-          for (final c in (j['channels'] as List? ?? const []))
-            ChatChannel((c['slug'] ?? '').toString(), (c['name'] ?? '').toString()),
-        ],
-        me: (j['me'] ?? '').toString(),
-        canPost: j['can_post'] == true,
-        canModerate: j['can_moderate'] == true,
-        mutedUntil: j['muted_until']?.toString(),
-        reactions: [for (final r in (j['reactions'] as List? ?? const [])) r.toString()],
-        muteHours: [for (final h in (j['mute_hours'] as List? ?? const [])) (h as num).toInt()],
-        maxLength: (j['max_length'] as num?)?.toInt() ?? 500,
-      );
+    channels: [
+      for (final c in (j['channels'] as List? ?? const [])) ChatChannel((c['slug'] ?? '').toString(), (c['name'] ?? '').toString()),
+    ],
+    me: (j['me'] ?? '').toString(),
+    canPost: j['can_post'] == true,
+    canModerate: j['can_moderate'] == true,
+    mutedUntil: j['muted_until']?.toString(),
+    reactions: [for (final r in (j['reactions'] as List? ?? const [])) r.toString()],
+    muteHours: [for (final h in (j['mute_hours'] as List? ?? const [])) (h as num).toInt()],
+    maxLength: (j['max_length'] as num?)?.toInt() ?? 500,
+  );
 
   final List<ChatChannel> channels;
   final String me;
@@ -141,12 +137,12 @@ class ChatInfo {
 class MobileSession {
   MobileSession(this.id, this.device, this.createdAt, this.expiresAt, this.current);
   factory MobileSession.fromJson(Map<String, dynamic> j) => MobileSession(
-        (j['id'] as num).toInt(),
-        (j['device'] ?? '').toString(),
-        (j['created_at'] ?? '').toString(),
-        (j['expires_at'] ?? '').toString(),
-        j['current'] == true,
-      );
+    (j['id'] as num).toInt(),
+    (j['device'] ?? '').toString(),
+    (j['created_at'] ?? '').toString(),
+    (j['expires_at'] ?? '').toString(),
+    j['current'] == true,
+  );
   final int id;
   final String device;
   final String createdAt;

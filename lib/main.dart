@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'api/api_client.dart';
 import 'api/chat_api.dart';
+import 'api/content_api.dart';
+import 'api/games_api.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
 import 'state/session_state.dart';
@@ -17,6 +19,8 @@ void main() {
       providers: [
         Provider.value(value: client),
         Provider(create: (_) => ChatApi(client)),
+        Provider(create: (_) => ContentApi(client)),
+        Provider(create: (_) => GamesApi(client)),
         ChangeNotifierProvider.value(value: session),
       ],
       child: const VeldraApp(),

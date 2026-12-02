@@ -6,10 +6,7 @@
 class AppConfig {
   AppConfig._();
 
-  static const String siteUrl = String.fromEnvironment(
-    'VELDRA_URL',
-    defaultValue: 'https://veldra.cc',
-  );
+  static const String siteUrl = String.fromEnvironment('VELDRA_URL', defaultValue: 'https://veldra.cc');
 
   static const String apiPrefix = '/api/mobile/v1';
 

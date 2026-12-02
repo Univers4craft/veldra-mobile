@@ -7,11 +7,8 @@ import 'package:veldra_mobile/api/api_client.dart';
 import 'package:veldra_mobile/api/api_exception.dart';
 import 'package:veldra_mobile/api/chat_api.dart';
 
-http.Response jsonResponse(Object body, int status) => http.Response.bytes(
-      utf8.encode(jsonEncode(body)),
-      status,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
+http.Response jsonResponse(Object body, int status) =>
+    http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json; charset=utf-8'});
 
 void main() {
   test('le jeton voyage dans Authorization, jamais dans l’URL', () async {
@@ -34,17 +31,16 @@ void main() {
   test('une erreur du site garde son message', () async {
     final client = ApiClient(
       baseUrl: 'https://exemple.test',
-      http_: MockClient((_) async => jsonResponse(
-            {'error': 'identifiants_incorrects', 'message': 'Identifiants incorrects.'},
-            401,
-          )),
+      http_: MockClient((_) async => jsonResponse({'error': 'identifiants_incorrects', 'message': 'Identifiants incorrects.'}, 401)),
     );
 
     expect(
       () => client.post('/connexion', {}),
-      throwsA(isA<ApiException>()
-          .having((e) => e.message, 'message', 'Identifiants incorrects.')
-          .having((e) => e.sessionExpired, 'sessionExpired', false)),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.message, 'message', 'Identifiants incorrects.')
+            .having((e) => e.sessionExpired, 'sessionExpired', false),
+      ),
     );
   });
 
@@ -52,10 +48,7 @@ void main() {
     var expired = false;
     final client = ApiClient(
       baseUrl: 'https://exemple.test',
-      http_: MockClient((_) async => jsonResponse(
-            {'error': 'session_invalide', 'message': 'Votre session a expiré.'},
-            401,
-          )),
+      http_: MockClient((_) async => jsonResponse({'error': 'session_invalide', 'message': 'Votre session a expiré.'}, 401)),
     )..onSessionExpired = () => expired = true;
 
     await expectLater(client.get('/moi'), throwsA(isA<ApiException>()));
@@ -65,16 +58,17 @@ void main() {
   test('erreur de validation : premier message lisible', () async {
     final client = ApiClient(
       baseUrl: 'https://exemple.test',
-      http_: MockClient((_) async => jsonResponse(
-            {'message': 'Données invalides.', 'errors': {'secret_code': ['Renseignez votre code secret.']}},
-            422,
-          )),
+      http_: MockClient(
+        (_) async => jsonResponse({
+          'message': 'Données invalides.',
+          'errors': {
+            'secret_code': ['Renseignez votre code secret.'],
+          },
+        }, 422),
+      ),
     );
 
-    expect(
-      () => client.post('/connexion', {}),
-      throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Données invalides.')),
-    );
+    expect(() => client.post('/connexion', {}), throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Données invalides.')));
   });
 
   test('le chat lit messages, réactions et présents', () async {
@@ -87,7 +81,11 @@ void main() {
             {'id': 11, 'user_id': 2, 'author': 'Lou', 'content': 'Salut', 'time': '21:00', 'date': '02/12', 'mine': false},
           ],
           'existing': [10],
-          'reactions': {'11': [{'emoji': '👍', 'count': 2, 'mine': true}]},
+          'reactions': {
+            '11': [
+              {'emoji': '👍', 'count': 2, 'mine': true},
+            ],
+          },
           'online': {'general': 4},
         }, 200);
       }),
