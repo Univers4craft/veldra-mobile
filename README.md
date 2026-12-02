@@ -22,7 +22,7 @@ L'application parle uniquement au site, par son API mobile. Elle ne contient auc
 1. Ouvrez la page [Releases](../../releases/latest) depuis votre téléphone.
 2. Téléchargez le fichier `veldra-X.Y.Z.apk`.
 3. Ouvrez-le. Android demande d'autoriser l'installation depuis votre navigateur : acceptez pour cette fois.
-4. Pour une mise à jour, installez la nouvelle version par-dessus : vos données sont conservées.
+4. Ensuite, l'application se met à jour toute seule : à chaque nouvelle version publiée ici, elle la propose au démarrage (ou depuis Compte → « Rechercher une mise à jour »). Android demande une fois l'autorisation d'installer des applications depuis Veldra, puis confirme chaque installation. Vos données sont conservées.
 
 Le fichier `SHA256SUMS` de chaque version permet de vérifier que l'APK n'a pas été modifié :
 
@@ -42,7 +42,8 @@ Publier sur l'App Store demande un compte développeur Apple payant, que le proj
 - **Stockage** : seul ce jeton est conservé, dans le stockage chiffré du téléphone (Keystore Android, Trousseau iOS). Le mot de passe et le code secret ne sont jamais enregistrés.
 - **Révocation** : le jeton expire au bout de 30 jours. Vous pouvez déconnecter un appareil depuis l'onglet Compte. Changer de mot de passe ou de code secret sur le site déconnecte tous les téléphones.
 - **Portée** : ce jeton ne sert qu'à l'application. Un jeton d'API personnel (pour Radarr, Sonarr…) ne peut ni écrire dans le chat ni jouer, et inversement.
-- **Aucun pistage** : pas de statistiques d'usage, pas de publicité, pas de service tiers. L'application ne contacte que veldra.cc.
+- **Mises à jour vérifiées** : l'APK téléchargé n'est installé que si son empreinte SHA-256 correspond au fichier `SHA256SUMS` de la version, et Android refuse toute version qui ne porte pas la même signature.
+- **Aucun pistage** : pas de statistiques d'usage, pas de publicité, pas de service tiers. L'application contacte veldra.cc, et GitHub uniquement pour vérifier et télécharger les mises à jour.
 
 ## Les jeux et le bonus mobile
 
@@ -76,6 +77,7 @@ lib/
   api/        client HTTP, modèles, chat, contenus et jeux
   state/      état de connexion (jeton dans le stockage chiffré)
   screens/    écrans : connexion, accueil, chat, forum, torrents, jeux…
+  update/     recherche et installation des mises à jour
   widgets/    composants réutilisables
 ```
 

@@ -9,6 +9,7 @@ import 'screens/login_screen.dart';
 import 'screens/shell.dart';
 import 'state/session_state.dart';
 import 'theme.dart';
+import 'update/update_service.dart';
 
 void main() {
   final client = ApiClient();
@@ -21,6 +22,7 @@ void main() {
         Provider(create: (_) => ChatApi(client)),
         Provider(create: (_) => ContentApi(client)),
         Provider(create: (_) => GamesApi(client)),
+        Provider(create: (_) => UpdateService()),
         ChangeNotifierProvider.value(value: session),
       ],
       child: const VeldraApp(),

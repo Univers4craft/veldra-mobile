@@ -1,4 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../update/update_dialog.dart';
+import '../update/update_service.dart';
 
 import 'chat_screen.dart';
 import 'forum_screen.dart';
@@ -17,6 +21,24 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   final _visited = <int>{0};
+
+  @override
+  void initState() {
+    super.initState();
+    // Une vérification discrète par lancement : sans réseau ou sans nouvelle
+    // version, rien ne s'affiche.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
+  }
+
+  Future<void> _checkUpdate() async {
+    final service = context.read<UpdateService>();
+    try {
+      final update = await service.check();
+      if (update != null && mounted) await showUpdateDialog(context, update, service);
+    } catch (_) {
+      // Vérification facultative : une erreur réseau ne gêne pas l'utilisation.
+    }
+  }
 
   static const _destinations = [
     NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Accueil'),

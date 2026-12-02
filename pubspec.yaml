@@ -3,7 +3,7 @@ description: "Application mobile Veldra"
 publish_to: 'none'
 
 # Le nombre après « + » doit augmenter à chaque version publiée.
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.14.0
@@ -18,6 +18,9 @@ dependencies:
   provider: ^6.1.5+1
   intl: ^0.20.3
   flutter_widget_from_html_core: ^0.17.4
+  package_info_plus: ^10.2.2
+  ota_update: ^7.1.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

@@ -5,6 +5,8 @@ import '../api/api_exception.dart';
 import '../api/models.dart';
 import '../state/session_state.dart';
 import '../theme.dart';
+import '../update/update_dialog.dart';
+import '../update/update_service.dart';
 import '../widgets/format.dart';
 
 /// Compte : statistiques, appareils connectés, déconnexion.
@@ -23,6 +25,9 @@ class _AccountScreenState extends State<AccountScreen> {
   void initState() {
     super.initState();
     _load();
+    context.read<UpdateService>().currentVersion().then((v) {
+      if (mounted) setState(() => _version = v);
+    });
   }
 
   Future<void> _load() async {
@@ -47,6 +52,30 @@ class _AccountScreenState extends State<AccountScreen> {
       await _load();
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  String? _version;
+  bool _checking = false;
+
+  Future<void> _checkUpdate() async {
+    final service = context.read<UpdateService>();
+    setState(() => _checking = true);
+    try {
+      final update = await service.check();
+      if (!mounted) return;
+      if (update == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vous avez la dernière version.')));
+      } else {
+        await showUpdateDialog(context, update, service);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Impossible de vérifier les mises à jour pour le moment.')));
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
     }
   }
 
@@ -97,7 +126,17 @@ class _AccountScreenState extends State<AccountScreen> {
                       : IconButton(tooltip: 'Déconnecter cet appareil', icon: const Icon(Icons.logout), onPressed: () => _revoke(s)),
                 ),
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.system_update_outlined),
+                title: const Text('Rechercher une mise à jour'),
+                subtitle: Text(_version == null ? '' : 'Version installée : $_version'),
+                trailing: _checking ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : null,
+                onTap: _checking ? null : _checkUpdate,
+              ),
+            ),
+            const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: _logout,
               icon: const Icon(Icons.logout),

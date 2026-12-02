@@ -10,6 +10,9 @@ class AppConfig {
 
   static const String apiPrefix = '/api/mobile/v1';
 
+  /// Dépôt public dont les versions (Releases) servent aux mises à jour.
+  static const String updateRepository = 'Veldra-opensource/veldra-mobile';
+
   /// Intervalle de rafraîchissement du chat quand l'écran est visible.
   static const Duration chatPollInterval = Duration(seconds: 3);
 }
