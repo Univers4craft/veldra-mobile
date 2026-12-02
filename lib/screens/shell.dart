@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../state/session_state.dart';
 import '../update/update_dialog.dart';
-import '../update/update_service.dart';
 
 import 'chat_screen.dart';
 import 'forum_screen.dart';
@@ -30,7 +29,7 @@ class _HomeShellState extends State<HomeShell> {
     // version, rien ne s'affiche.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _offerBiometric();
-      await _checkUpdate();
+      if (mounted) await checkForUpdateOnce(context);
     });
   }
 
@@ -52,16 +51,6 @@ class _HomeShellState extends State<HomeShell> {
     );
     if (ok == true && await session.credentials.authenticate('Activer la connexion par empreinte')) {
       await session.credentials.setBiometric(true);
-    }
-  }
-
-  Future<void> _checkUpdate() async {
-    final service = context.read<UpdateService>();
-    try {
-      final update = await service.check();
-      if (update != null && mounted) await showUpdateDialog(context, update, service);
-    } catch (_) {
-      // Vérification facultative : une erreur réseau ne gêne pas l'utilisation.
     }
   }
 

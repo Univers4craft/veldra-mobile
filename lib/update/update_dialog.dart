@@ -1,8 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ota_update/ota_update.dart';
+import 'package:provider/provider.dart';
 
 import '../theme.dart';
 import 'update_service.dart';
+
+bool _checkedThisLaunch = false;
+
+/// Vérifie une fois par lancement, depuis le premier écran affiché
+/// (connexion ou accueil) : pas besoin d'être connecté pour être prévenu.
+Future<void> checkForUpdateOnce(BuildContext context) async {
+  if (_checkedThisLaunch) return;
+  _checkedThisLaunch = true;
+  final service = context.read<UpdateService>();
+  try {
+    final update = await service.check();
+    if (update != null && context.mounted) await showUpdateDialog(context, update, service);
+  } catch (_) {
+    // Vérification facultative : une erreur réseau ne gêne pas l'utilisation.
+  }
+}
 
 /// Propose une mise à jour, puis la télécharge et lance l'installation.
 Future<void> showUpdateDialog(BuildContext context, AppUpdate update, UpdateService service) {

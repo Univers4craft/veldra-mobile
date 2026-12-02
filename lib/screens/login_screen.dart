@@ -6,6 +6,7 @@ import '../api/api_exception.dart';
 import '../config.dart';
 import '../state/session_state.dart';
 import '../theme.dart';
+import '../update/update_dialog.dart';
 
 /// Connexion : pseudo, mot de passe et code secret, comme sur le site.
 class LoginScreen extends StatefulWidget {
@@ -31,6 +32,9 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _loadPreferences();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) checkForUpdateOnce(context);
+    });
   }
 
   Future<void> _loadPreferences() async {
