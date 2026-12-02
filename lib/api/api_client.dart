@@ -1,0 +1,105 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+import '../config.dart';
+import 'api_exception.dart';
+
+/// Client HTTP de l'API mobile.
+///
+/// Le jeton de session voyage uniquement dans l'en-tête `Authorization`.
+/// Aucune règle métier n'est décidée ici : le site valide tout.
+class ApiClient {
+  ApiClient({http.Client? http_, String? baseUrl})
+      : _http = http_ ?? http.Client(),
+        _base = (baseUrl ?? AppConfig.siteUrl) + AppConfig.apiPrefix;
+
+  final http.Client _http;
+  final String _base;
+  String? token;
+
+  /// Appelé quand le site déclare la session expirée.
+  void Function()? onSessionExpired;
+
+  static const Duration _timeout = Duration(seconds: 20);
+
+  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) {
+    final uri = Uri.parse(_base + path).replace(queryParameters: query);
+    return _send(() => _http.get(uri, headers: _headers()));
+  }
+
+  Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body]) {
+    final uri = Uri.parse(_base + path);
+    return _send(() => _http.post(
+          uri,
+          headers: _headers(json: true),
+          body: jsonEncode(body ?? <String, dynamic>{}),
+        ));
+  }
+
+  Map<String, String> _headers({bool json = false}) => {
+        'Accept': 'application/json',
+        if (json) 'Content-Type': 'application/json; charset=utf-8',
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
+
+  Future<Map<String, dynamic>> _send(Future<http.Response> Function() call) async {
+    final http.Response response;
+    try {
+      response = await call().timeout(_timeout);
+    } on TimeoutException {
+      throw ApiException(0, 'reseau', 'Le site ne répond pas. Vérifiez votre connexion.');
+    } on SocketException {
+      throw ApiException(0, 'reseau', 'Pas de connexion au site. Vérifiez votre réseau.');
+    } on http.ClientException {
+      throw ApiException(0, 'reseau', 'Pas de connexion au site. Vérifiez votre réseau.');
+    }
+
+    Map<String, dynamic> data = {};
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is Map<String, dynamic>) data = decoded;
+    } on FormatException {
+      // Réponse non JSON : page d'erreur d'un intermédiaire, par exemple.
+    }
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return data;
+    }
+
+    final error = ApiException(
+      response.statusCode,
+      (data['error'] ?? '').toString(),
+      _message(response.statusCode, data),
+      retryAfter: int.tryParse('${data['retry_after'] ?? ''}'),
+    );
+
+    if (error.sessionExpired) onSessionExpired?.call();
+
+    throw error;
+  }
+
+  String _message(int status, Map<String, dynamic> data) {
+    final message = data['message'] ?? data['error'];
+    if (message is String && message.isNotEmpty && message != data['error']) {
+      return message;
+    }
+    final errors = data['errors'];
+    if (errors is Map && errors.isNotEmpty) {
+      final first = errors.values.first;
+      if (first is List && first.isNotEmpty) return first.first.toString();
+      return first.toString();
+    }
+    return switch (status) {
+      401 => 'Votre session a expiré. Reconnectez-vous.',
+      403 => 'Action non autorisée.',
+      404 => 'Introuvable.',
+      419 => 'Le site ne reconnaît pas encore l’application. Réessayez plus tard.',
+      429 => 'Trop de requêtes : patientez un instant.',
+      503 => 'Le site est en maintenance. Réessayez dans un moment.',
+      _ => 'Erreur du site ($status).',
+    };
+  }
+}

@@ -1,0 +1,46 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import 'api/api_client.dart';
+import 'api/chat_api.dart';
+import 'screens/login_screen.dart';
+import 'screens/shell.dart';
+import 'state/session_state.dart';
+import 'theme.dart';
+
+void main() {
+  final client = ApiClient();
+  final session = SessionState(client)..restore();
+
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider.value(value: client),
+        Provider(create: (_) => ChatApi(client)),
+        ChangeNotifierProvider.value(value: session),
+      ],
+      child: const VeldraApp(),
+    ),
+  );
+}
+
+class VeldraApp extends StatelessWidget {
+  const VeldraApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Veldra',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      home: Consumer<SessionState>(
+        builder: (context, session, _) {
+          if (!session.ready) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          return session.loggedIn ? const HomeShell() : const LoginScreen();
+        },
+      ),
+    );
+  }
+}
