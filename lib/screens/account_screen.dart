@@ -25,6 +25,7 @@ class _AccountScreenState extends State<AccountScreen> {
   void initState() {
     super.initState();
     _load();
+    _loadSecurity();
     context.read<UpdateService>().currentVersion().then((v) {
       if (mounted) setState(() => _version = v);
     });
@@ -57,6 +58,36 @@ class _AccountScreenState extends State<AccountScreen> {
 
   String? _version;
   bool _checking = false;
+  bool _biometric = false;
+  bool _biometricAvailable = false;
+  bool _hasCredentials = false;
+
+  Future<void> _loadSecurity() async {
+    final store = context.read<SessionState>().credentials;
+    final enabled = await store.biometricEnabled();
+    final available = await store.biometricAvailable();
+    final saved = await store.hasCredentials();
+    if (mounted) {
+      setState(() {
+        _biometric = enabled;
+        _biometricAvailable = available;
+        _hasCredentials = saved;
+      });
+    }
+  }
+
+  Future<void> _toggleBiometric(bool value) async {
+    final store = context.read<SessionState>().credentials;
+    if (value && !await store.authenticate('Activer la connexion par empreinte')) return;
+    await store.setBiometric(value);
+    await _loadSecurity();
+  }
+
+  Future<void> _forgetCredentials() async {
+    await context.read<SessionState>().credentials.forget();
+    await _loadSecurity();
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Identifiants effacés de ce téléphone.')));
+  }
 
   Future<void> _checkUpdate() async {
     final service = context.read<UpdateService>();
@@ -127,6 +158,32 @@ class _AccountScreenState extends State<AccountScreen> {
                 ),
               ),
             const SizedBox(height: 20),
+            Text('Sécurité de ce téléphone', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    secondary: const Icon(Icons.fingerprint),
+                    title: const Text('Empreinte'),
+                    subtitle: Text(
+                      _biometricAvailable
+                          ? 'Déverrouiller l’application et se reconnecter avec l’empreinte.'
+                          : 'Aucune empreinte configurée sur ce téléphone.',
+                    ),
+                    value: _biometric,
+                    onChanged: _biometricAvailable ? _toggleBiometric : null,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.key_outlined),
+                    title: const Text('Identifiants enregistrés'),
+                    subtitle: Text(_hasCredentials ? 'Pseudo, mot de passe et code chiffrés sur ce téléphone.' : 'Aucun.'),
+                    trailing: _hasCredentials ? TextButton(onPressed: _forgetCredentials, child: const Text('Effacer')) : null,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.system_update_outlined),

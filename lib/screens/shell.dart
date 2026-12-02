@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../state/session_state.dart';
 import '../update/update_dialog.dart';
 import '../update/update_service.dart';
 
@@ -27,7 +28,31 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     // Une vérification discrète par lancement : sans réseau ou sans nouvelle
     // version, rien ne s'affiche.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _offerBiometric();
+      await _checkUpdate();
+    });
+  }
+
+  /// Après un enregistrement des identifiants, propose l'empreinte une fois.
+  Future<void> _offerBiometric() async {
+    final session = context.read<SessionState>();
+    if (!session.offerBiometric) return;
+    session.offerBiometric = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Utiliser l’empreinte ?'),
+        content: const Text('Vous pourrez ouvrir Veldra et vous reconnecter avec votre empreinte, sans ressaisir vos identifiants.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Non merci')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Activer')),
+        ],
+      ),
+    );
+    if (ok == true && await session.credentials.authenticate('Activer la connexion par empreinte')) {
+      await session.credentials.setBiometric(true);
+    }
   }
 
   Future<void> _checkUpdate() async {

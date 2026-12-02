@@ -5,16 +5,29 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
+import 'credential_store.dart';
 
 /// État de connexion de l'application.
 ///
 /// Le jeton est rangé dans le stockage chiffré du système (Keystore Android,
-/// Trousseau iOS). Ni le mot de passe ni le code secret ne sont jamais
-/// conservés : ils ne servent qu'à la requête de connexion.
+/// Trousseau iOS), seulement si « Se souvenir de moi » est coché. Le mot de
+/// passe et le code secret ne sont conservés que si le membre le demande
+/// (« Enregistrer mes identifiants »), dans ce même stockage chiffré.
 class SessionState extends ChangeNotifier {
-  SessionState(this.client, {FlutterSecureStorage? storage}) : _storage = storage ?? const FlutterSecureStorage() {
+  SessionState(this.client, {FlutterSecureStorage? storage, CredentialStore? credentials})
+    : _storage = storage ?? const FlutterSecureStorage(),
+      credentials = credentials ?? CredentialStore() {
     client.onSessionExpired = _expired;
   }
+
+  final CredentialStore credentials;
+  bool _locked = false;
+
+  /// Identifiants tout juste enregistrés : proposer l'empreinte à l'accueil.
+  bool offerBiometric = false;
+
+  /// Session restaurée mais en attente de l'empreinte.
+  bool get locked => _locked;
 
   static const _tokenKey = 'veldra_session';
 
@@ -32,8 +45,13 @@ class SessionState extends ChangeNotifier {
   /// Relit le jeton enregistré au démarrage et vérifie qu'il vaut encore.
   Future<void> restore() async {
     try {
-      client.token = await _storage.read(key: _tokenKey);
+      if (await credentials.remember()) {
+        client.token = await _storage.read(key: _tokenKey);
+      } else {
+        await _storage.delete(key: _tokenKey);
+      }
       if (client.token != null) {
+        _locked = await credentials.biometricEnabled();
         await refreshProfile();
       }
     } catch (_) {
@@ -44,7 +62,7 @@ class SessionState extends ChangeNotifier {
     }
   }
 
-  Future<void> login(String username, String password, String secretCode) async {
+  Future<void> login(String username, String password, String secretCode, {bool? remember, bool? saveCredentials}) async {
     final data = await client.post('/connexion', {
       'username': username.trim(),
       'password': password,
@@ -53,10 +71,44 @@ class SessionState extends ChangeNotifier {
     });
 
     client.token = data['token'] as String;
-    await _storage.write(key: _tokenKey, value: client.token);
+
+    if (remember != null) await credentials.setRemember(remember);
+    if (await credentials.remember()) {
+      await _storage.write(key: _tokenKey, value: client.token);
+    } else {
+      await _storage.delete(key: _tokenKey);
+    }
+
+    if (saveCredentials == true) {
+      await credentials.save(username.trim(), password, secretCode.replaceAll(RegExp(r'\s'), ''));
+      offerBiometric = !await credentials.biometricEnabled() && await credentials.biometricAvailable();
+    } else if (saveCredentials == false) {
+      await credentials.forget();
+    }
+
+    _locked = false;
     _user = UserProfile.fromJson(Map<String, dynamic>.from(data['user'] as Map));
     notice = null;
     notifyListeners();
+  }
+
+  /// Déverrouille une session restaurée, avec l'empreinte.
+  Future<bool> unlock() async {
+    final ok = await credentials.authenticate('Déverrouiller Veldra');
+    if (ok) {
+      _locked = false;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  /// Connexion avec les identifiants enregistrés, après l'empreinte.
+  Future<bool> loginWithBiometric() async {
+    if (!await credentials.authenticate('Se connecter à Veldra')) return false;
+    final saved = await credentials.read();
+    if (saved == null) return false;
+    await login(saved.username, saved.password, saved.code);
+    return true;
   }
 
   Future<void> refreshProfile() async {

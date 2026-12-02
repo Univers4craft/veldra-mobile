@@ -1,5 +1,6 @@
 package cc.veldra.veldra_mobile
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FragmentActivity : exigée par la connexion par empreinte (local_auth).
+class MainActivity : FlutterFragmentActivity()

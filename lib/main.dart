@@ -5,6 +5,7 @@ import 'api/api_client.dart';
 import 'api/chat_api.dart';
 import 'api/content_api.dart';
 import 'api/games_api.dart';
+import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
 import 'state/session_state.dart';
@@ -44,7 +45,8 @@ class VeldraApp extends StatelessWidget {
           if (!session.ready) {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
-          return session.loggedIn ? const HomeShell() : const LoginScreen();
+          if (!session.loggedIn) return const LoginScreen();
+          return session.locked ? const LockScreen() : const HomeShell();
         },
       ),
     );

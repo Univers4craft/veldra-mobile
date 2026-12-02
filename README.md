@@ -16,6 +16,8 @@ L'application parle uniquement au site, par son API mobile. Elle ne contient auc
 | Torrents : recherche, fiches, captures, commentaires, favoris | ✅ |
 | Mini-jeux, dont Mines et Tower, avec bonus de chance mobile | ✅ |
 | Compte : statistiques, appareils connectés, déconnexion | ✅ |
+| Se souvenir de moi, identifiants enregistrés, connexion par empreinte | ✅ |
+| Mises à jour depuis l'application | ✅ |
 
 ## Installer sur Android
 
@@ -39,7 +41,8 @@ Publier sur l'App Store demande un compte développeur Apple payant, que le proj
 ## Sécurité et vie privée
 
 - **Connexion** : les trois mêmes facteurs que sur le site, avec les mêmes protections (blocage après plusieurs échecs, maintenance). Le site délivre alors un jeton de session propre à l'application.
-- **Stockage** : seul ce jeton est conservé, dans le stockage chiffré du téléphone (Keystore Android, Trousseau iOS). Le mot de passe et le code secret ne sont jamais enregistrés.
+- **Stockage** : avec « Se souvenir de moi », le jeton est conservé dans le stockage chiffré du téléphone (Keystore Android, Trousseau iOS) ; sans, il disparaît à la fermeture. Le mot de passe et le code secret ne sont enregistrés que si vous cochez « Enregistrer mes identifiants », dans ce même stockage chiffré, et peuvent être effacés depuis l'onglet Compte.
+- **Empreinte** : une fois activée, elle déverrouille l'application au démarrage et permet de se reconnecter avec les identifiants enregistrés. L'empreinte reste sur le téléphone : ni l'application ni le site n'y ont accès.
 - **Révocation** : le jeton expire au bout de 30 jours. Vous pouvez déconnecter un appareil depuis l'onglet Compte. Changer de mot de passe ou de code secret sur le site déconnecte tous les téléphones.
 - **Portée** : ce jeton ne sert qu'à l'application. Un jeton d'API personnel (pour Radarr, Sonarr…) ne peut ni écrire dans le chat ni jouer, et inversement.
 - **Mises à jour vérifiées** : l'APK téléchargé n'est installé que si son empreinte SHA-256 correspond au fichier `SHA256SUMS` de la version, et Android refuse toute version qui ne porte pas la même signature.

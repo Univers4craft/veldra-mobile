@@ -23,6 +23,44 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _busy = false;
   bool _showPassword = false;
   String? _error;
+  bool _remember = true;
+  bool _saveCredentials = false;
+  bool _biometricLogin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    final store = context.read<SessionState>().credentials;
+    final remember = await store.remember();
+    final saved = await store.hasCredentials();
+    final name = await store.savedUsername();
+    final biometric = saved && await store.biometricEnabled() && await store.biometricAvailable();
+    if (!mounted) return;
+    setState(() {
+      _remember = remember;
+      _saveCredentials = saved;
+      _biometricLogin = biometric;
+      if (name != null && _username.text.isEmpty) _username.text = name;
+    });
+  }
+
+  Future<void> _loginWithBiometric() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await context.read<SessionState>().loginWithBiometric();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -39,7 +77,13 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await context.read<SessionState>().login(_username.text, _password.text, _code.text);
+      await context.read<SessionState>().login(
+        _username.text,
+        _password.text,
+        _code.text,
+        remember: _remember,
+        saveCredentials: _saveCredentials,
+      );
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } finally {
@@ -122,6 +166,23 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         validator: (v) => (v ?? '').trim().isEmpty ? 'Renseignez votre code secret.' : null,
                       ),
+                      const SizedBox(height: 6),
+                      CheckboxListTile(
+                        value: _remember,
+                        onChanged: (v) => setState(() => _remember = v ?? true),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text('Se souvenir de moi'),
+                        subtitle: const Text('Rester connecté après la fermeture de l’application.'),
+                      ),
+                      CheckboxListTile(
+                        value: _saveCredentials,
+                        onChanged: (v) => setState(() => _saveCredentials = v ?? false),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text('Enregistrer mes identifiants'),
+                        subtitle: const Text('Pseudo, mot de passe et code, chiffrés sur ce téléphone.'),
+                      ),
                       if (message != null) ...[
                         const SizedBox(height: 16),
                         Container(
@@ -142,6 +203,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
                             : const Text('Se connecter', style: TextStyle(fontSize: 16)),
                       ),
+                      if (_biometricLogin) ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _loginWithBiometric,
+                          icon: const Icon(Icons.fingerprint),
+                          label: const Text('Se connecter avec l’empreinte'),
+                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                        ),
+                      ],
                       const SizedBox(height: 20),
                       Text(
                         Uri.parse(AppConfig.siteUrl).host,
