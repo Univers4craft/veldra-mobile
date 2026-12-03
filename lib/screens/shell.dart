@@ -4,10 +4,11 @@ import 'package:provider/provider.dart';
 import '../state/session_state.dart';
 import '../update/update_dialog.dart';
 
+import '../notifications/notification_checker.dart';
 import 'chat_screen.dart';
 import 'forum_screen.dart';
-import 'games/games_screen.dart';
 import 'home_screen.dart';
+import 'menu_screen.dart';
 import 'torrents_screen.dart';
 
 /// Navigation principale : une section par onglet, le chat à part entière.
@@ -18,19 +19,55 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   final _visited = <int>{0};
+  int _unreadMessages = 0;
+  int _unreadNotifications = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startNotifications();
     // Une vérification discrète par lancement : sans réseau ou sans nouvelle
     // version, rien ne s'affiche.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _offerBiometric();
       if (mounted) await checkForUpdateOnce(context);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshBadges();
+  }
+
+  Future<void> _startNotifications() async {
+    await NotificationChecker.requestPermission();
+    await NotificationChecker.schedule();
+    await _refreshBadges();
+  }
+
+  /// À chaque retour dans l'application : alertes en attente et pastilles.
+  Future<void> _refreshBadges() async {
+    try {
+      final data = await NotificationChecker.check();
+      if (!mounted || data == null) return;
+      setState(() {
+        _unreadNotifications = (data['unread_notifications'] as num?)?.toInt() ?? 0;
+        _unreadMessages = [for (final c in (data['conversations'] as List? ?? const [])) ((c as Map)['unread'] as num?)?.toInt() ?? 0]
+            .fold(0, (a, b) => a + b);
+      });
+    } catch (_) {
+      // Hors ligne : les pastilles attendront.
+    }
   }
 
   /// Après un enregistrement des identifiants, propose l'empreinte une fois.
@@ -54,12 +91,20 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  static const _destinations = [
-    NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Accueil'),
-    NavigationDestination(icon: Icon(Icons.download_outlined), selectedIcon: Icon(Icons.download), label: 'Torrents'),
-    NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: 'Chat'),
-    NavigationDestination(icon: Icon(Icons.article_outlined), selectedIcon: Icon(Icons.article), label: 'Forum'),
-    NavigationDestination(icon: Icon(Icons.casino_outlined), selectedIcon: Icon(Icons.casino), label: 'Jeux'),
+  List<NavigationDestination> get _destinations => [
+    const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Accueil'),
+    const NavigationDestination(icon: Icon(Icons.download_outlined), selectedIcon: Icon(Icons.download), label: 'Torrents'),
+    const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chat'),
+    const NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: 'Forum'),
+    NavigationDestination(
+      icon: Badge(
+        isLabelVisible: _unreadMessages + _unreadNotifications > 0,
+        label: Text('${_unreadMessages + _unreadNotifications}'),
+        child: const Icon(Icons.menu),
+      ),
+      selectedIcon: const Icon(Icons.menu_open),
+      label: 'Menu',
+    ),
   ];
 
   Widget _page(int i) => switch (i) {
@@ -67,25 +112,29 @@ class _HomeShellState extends State<HomeShell> {
     1 => const TorrentsScreen(),
     2 => ChatScreen(active: _index == 2),
     3 => const ForumScreen(),
-    _ => const GamesScreen(),
+    _ => MenuScreen(unreadMessages: _unreadMessages, unreadNotifications: _unreadNotifications),
   };
 
   @override
   Widget build(BuildContext context) {
+    final destinations = _destinations;
     return Scaffold(
       // Un onglet n'est construit qu'à sa première visite : inutile de
-      // charger le forum ou les jeux au démarrage.
+      // charger le forum ou le menu au démarrage.
       body: IndexedStack(
         index: _index,
-        children: [for (var i = 0; i < _destinations.length; i++) _visited.contains(i) ? _page(i) : const SizedBox.shrink()],
+        children: [for (var i = 0; i < destinations.length; i++) _visited.contains(i) ? _page(i) : const SizedBox.shrink()],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        destinations: _destinations,
-        onDestinationSelected: (i) => setState(() {
-          _index = i;
-          _visited.add(i);
-        }),
+        destinations: destinations,
+        onDestinationSelected: (i) {
+          setState(() {
+            _index = i;
+            _visited.add(i);
+          });
+          if (i == 4) _refreshBadges();
+        },
       ),
     );
   }

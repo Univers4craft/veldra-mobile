@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -74,7 +75,7 @@ class UpdateService {
     );
   }
 
-  bool get canInstall => Platform.isAndroid;
+  bool get canInstall => !kIsWeb && Platform.isAndroid;
 
   /// « 1.10.0 » est plus récent que « 1.9.3 » ; les suffixes sont ignorés.
   static bool isNewer(String candidate, String current) {

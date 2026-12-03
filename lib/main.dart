@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'api/admin_api.dart';
 import 'api/api_client.dart';
 import 'api/chat_api.dart';
 import 'api/content_api.dart';
@@ -23,6 +24,7 @@ void main() {
         Provider(create: (_) => ChatApi(client)),
         Provider(create: (_) => ContentApi(client)),
         Provider(create: (_) => GamesApi(client)),
+        Provider(create: (_) => AdminApi(client)),
         Provider(create: (_) => UpdateService()),
         ChangeNotifierProvider.value(value: session),
       ],

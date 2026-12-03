@@ -11,6 +11,7 @@ import '../widgets/format.dart';
 import '../widgets/torrent_tile.dart';
 import 'account_screen.dart';
 import 'favorites_screen.dart';
+import 'games/games_screen.dart';
 import 'messages_screen.dart';
 
 /// Accueil : messages, dernières sorties et exclusivités.
@@ -113,6 +114,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: _Shortcut(icon: Icons.star_outline, label: 'Favoris', onTap: () => _push(const FavoritesScreen())),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _Shortcut(icon: Icons.casino_outlined, label: 'Jeux', onTap: () => _push(const GamesScreen())),
                       ),
                     ],
                   ),

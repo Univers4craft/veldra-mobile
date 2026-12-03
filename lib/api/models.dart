@@ -11,6 +11,7 @@ class UserProfile {
     required this.bonusPoints,
     required this.restricted,
     required this.readOnly,
+    this.staff = false,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> j) {
@@ -26,6 +27,7 @@ class UserProfile {
       bonusPoints: (j['bonus_points'] as num?)?.toDouble() ?? 0,
       restricted: j['restricted'] == true,
       readOnly: j['read_only'] == true,
+      staff: j['staff'] == true,
     );
   }
 
@@ -39,6 +41,7 @@ class UserProfile {
   final double bonusPoints;
   final bool restricted;
   final bool readOnly;
+  final bool staff;
 }
 
 class ChatChannel {

@@ -8,15 +8,15 @@ L'application parle uniquement au site, par son API mobile. Elle ne contient auc
 
 | Section | État |
 |---|---|
-| Connexion (pseudo, mot de passe, code secret) | ✅ |
+| Connexion (pseudo, mot de passe, code secret), « se souvenir de moi », empreinte | ✅ |
 | Accueil : dernières sorties, exclusivités, messages non lus | ✅ |
-| Chat, avec ses salons, réactions, signalements | ✅ |
+| Torrents : recherche, catégories, fiches, NFO, captures, téléchargement du .torrent, commentaires (réponses, votes), favoris | ✅ |
+| Chat : salons, réactions, mentions, signalements, modération | ✅ |
+| Forum : lecture, réponses, citations, modification, meilleure réponse, suivi, recherche, modération | ✅ |
 | Messagerie privée et groupes | ✅ |
-| Forum : lecture, réponses, nouveaux sujets, « j'aime » | ✅ |
-| Torrents : recherche, fiches, captures, commentaires, favoris | ✅ |
 | Mini-jeux, dont Mines et Tower, avec bonus de chance mobile | ✅ |
-| Compte : statistiques, appareils connectés, déconnexion | ✅ |
-| Se souvenir de moi, identifiants enregistrés, connexion par empreinte | ✅ |
+| Notifications sur le téléphone, réglables type par type (dont « tout le forum », exclusif à l'application) | ✅ |
+| Administration pour l'équipe : torrents à valider, signalements, avertissements, membres, chat du staff, annonces, paramètres | ✅ |
 | Mises à jour depuis l'application | ✅ |
 
 ## Installer sur Android
@@ -47,6 +47,14 @@ Publier sur l'App Store demande un compte développeur Apple payant, que le proj
 - **Portée** : ce jeton ne sert qu'à l'application. Un jeton d'API personnel (pour Radarr, Sonarr…) ne peut ni écrire dans le chat ni jouer, et inversement.
 - **Mises à jour vérifiées** : l'APK téléchargé n'est installé que si son empreinte SHA-256 correspond au fichier `SHA256SUMS` de la version, et Android refuse toute version qui ne porte pas la même signature.
 - **Aucun pistage** : pas de statistiques d'usage, pas de publicité, pas de service tiers. L'application contacte veldra.cc, et GitHub uniquement pour vérifier et télécharger les mises à jour.
+
+## Notifications
+
+L'application vérifie elle-même ce qui est nouveau sur veldra.cc, en arrière-plan (toutes les 15 minutes au minimum, c'est la limite d'Android) et à chaque ouverture. Aucun service tiers (comme Firebase) ne reçoit vos notifications. Chaque type d'alerte se règle dans Menu → Paramètres.
+
+## Administration
+
+Les membres de l'équipe retrouvent l'administration du site dans Menu → Administration. Le code de l'application étant public, c'est le serveur qui protège tout : à chaque action, il revérifie la session, la permission exacte du compte, et demande de ressaisir le code secret (valable 15 minutes, pour ce seul téléphone). Après 5 codes faux, la session est fermée. La console du propriétaire, la maintenance et le déploiement restent réservés au site.
 
 ## Les jeux et le bonus mobile
 

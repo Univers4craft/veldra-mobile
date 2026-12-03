@@ -5,6 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
+import '../notifications/notification_checker.dart';
+import '../notifications/notification_prefs.dart';
 import 'credential_store.dart';
 
 /// État de connexion de l'application.
@@ -139,6 +141,14 @@ class SessionState extends ChangeNotifier {
   }
 
   Future<void> _forget() async {
+    // Plus de session : plus de vérification en arrière-plan, et les repères
+    // repartent de zéro pour le prochain compte.
+    try {
+      await NotificationChecker.cancel();
+      await (await NotificationPrefs.load()).resetMarks();
+    } catch (_) {
+      // Sans incidence sur la déconnexion.
+    }
     client.token = null;
     _user = null;
     await _storage.delete(key: _tokenKey);
