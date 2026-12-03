@@ -67,12 +67,7 @@ class _ForumScreenState extends State<ForumScreen> {
                       padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
                       child: Text(
                         c.name.toUpperCase(),
-                        style: const TextStyle(
-                          color: VeldraColors.textMuted,
-                          fontSize: 12,
-                          letterSpacing: 1.1,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: TextStyle(color: VeldraColors.textMuted, fontSize: 12, letterSpacing: 1.1, fontWeight: FontWeight.w700),
                       ),
                     ),
                     for (final f in c.forums)
@@ -101,7 +96,7 @@ class _ForumScreenState extends State<ForumScreen> {
                                 '${f.lastTopicTitle != null ? ' · dernier : ${f.lastTopicTitle}' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: VeldraColors.textMuted),
+                                style: TextStyle(fontSize: 12, color: VeldraColors.textMuted),
                               ),
                             ],
                           ),
@@ -396,14 +391,14 @@ class _TopicScreenState extends State<TopicScreen> {
                               const SizedBox(width: 8),
                               if (p.role.isNotEmpty) Pill(p.role, color: _roleColor(p.roleColor)),
                               const Spacer(),
-                              Text(shortDateTime(p.createdAt), style: const TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
+                              Text(shortDateTime(p.createdAt), style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
                             ],
                           ),
                           const SizedBox(height: 8),
                           SiteHtml(p.html),
                           Row(
                             children: [
-                              if (p.edited) const Text('modifié', style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
+                              if (p.edited) Text('modifié', style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
                               const Spacer(),
                               PopupMenuButton<String>(
                                 tooltip: 'Actions',
@@ -451,7 +446,7 @@ class _TopicScreenState extends State<TopicScreen> {
                     ],
                   ),
                 if (t.locked)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(12),
                     child: Text(
                       'Ce sujet est verrouillé.',

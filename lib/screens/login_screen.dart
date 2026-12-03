@@ -7,6 +7,7 @@ import '../config.dart';
 import '../state/session_state.dart';
 import '../theme.dart';
 import '../update/update_dialog.dart';
+import 'qr_login_screen.dart';
 
 /// Connexion : pseudo, mot de passe et code secret, comme sur le site.
 class LoginScreen extends StatefulWidget {
@@ -124,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Connectez-vous avec vos identifiants du site.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: VeldraColors.textMuted),
@@ -196,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: VeldraColors.danger.withValues(alpha: 0.4)),
                           ),
-                          child: Text(message, style: const TextStyle(color: VeldraColors.text)),
+                          child: Text(message, style: TextStyle(color: VeldraColors.text)),
                         ),
                       ],
                       const SizedBox(height: 22),
@@ -206,6 +207,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: _busy
                             ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
                             : const Text('Se connecter', style: TextStyle(fontSize: 16)),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const QrLoginScreen())),
+                        icon: const Icon(Icons.qr_code_scanner),
+                        label: const Text('Scanner mon QR code'),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                       ),
                       if (_biometricLogin) ...[
                         const SizedBox(height: 12),
@@ -220,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Text(
                         Uri.parse(AppConfig.siteUrl).host,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: VeldraColors.textMuted, fontSize: 12),
+                        style: TextStyle(color: VeldraColors.textMuted, fontSize: 12),
                       ),
                     ],
                   ),

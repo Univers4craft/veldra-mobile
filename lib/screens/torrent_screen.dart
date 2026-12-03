@@ -215,7 +215,7 @@ class _TorrentScreenState extends State<TorrentScreen> {
         const SizedBox(height: 6),
         Text(
           [if (t.uploader != null) 'Par ${t.uploader}', if (t.team != null) t.team!, 'le ${shortDate(t.createdAt)}'].join(' · '),
-          style: const TextStyle(color: VeldraColors.textMuted, fontSize: 13),
+          style: TextStyle(color: VeldraColors.textMuted, fontSize: 13),
         ),
         if (t.descriptionHtml.isNotEmpty) ...[const SizedBox(height: 18), SiteHtml(t.descriptionHtml)],
         const SizedBox(height: 18),
@@ -229,14 +229,14 @@ class _TorrentScreenState extends State<TorrentScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.insert_drive_file_outlined, size: 20),
                 title: Text(f.path, style: const TextStyle(fontSize: 13)),
-                trailing: Text(formatBytes(f.size), style: const TextStyle(fontSize: 12, color: VeldraColors.textMuted)),
+                trailing: Text(formatBytes(f.size), style: TextStyle(fontSize: 12, color: VeldraColors.textMuted)),
               ),
           ],
         ),
         const SizedBox(height: 10),
         Text('Commentaires (${t.comments.total})', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        if (t.comments.items.isEmpty) const Text('Aucun commentaire.', style: TextStyle(color: VeldraColors.textMuted)),
+        if (t.comments.items.isEmpty) Text('Aucun commentaire.', style: TextStyle(color: VeldraColors.textMuted)),
         for (final c in t.comments.items)
           Padding(
             padding: EdgeInsets.only(left: c.reply ? 24 : 0, bottom: 8),
@@ -248,10 +248,10 @@ class _TorrentScreenState extends State<TorrentScreen> {
                   children: [
                     Row(
                       children: [
-                        if (c.reply) const Icon(Icons.subdirectory_arrow_right, size: 16, color: VeldraColors.textMuted),
+                        if (c.reply) Icon(Icons.subdirectory_arrow_right, size: 16, color: VeldraColors.textMuted),
                         Text(c.author, style: const TextStyle(fontWeight: FontWeight.w600)),
                         const Spacer(),
-                        Text(shortDate(c.createdAt), style: const TextStyle(fontSize: 12, color: VeldraColors.textMuted)),
+                        Text(shortDate(c.createdAt), style: TextStyle(fontSize: 12, color: VeldraColors.textMuted)),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -296,7 +296,7 @@ class _Stat extends StatelessWidget {
         Icon(icon, size: 18, color: color ?? VeldraColors.textMuted),
         const SizedBox(height: 4),
         Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-        Text(label, style: const TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
+        Text(label, style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
       ],
     );
   }

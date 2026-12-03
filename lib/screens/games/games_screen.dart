@@ -278,7 +278,7 @@ class _GameCard extends StatelessWidget {
                       decoration: BoxDecoration(color: VeldraColors.accent, borderRadius: BorderRadius.circular(8)),
                       child: Text(
                         '📱+$bonus %',
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: VeldraColors.background),
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: VeldraColors.background),
                       ),
                     ),
                 ],

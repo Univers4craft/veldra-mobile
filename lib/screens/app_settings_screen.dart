@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../config.dart';
 import '../notifications/notification_checker.dart';
 import '../notifications/notification_prefs.dart';
+import '../state/appearance_state.dart';
 import '../state/session_state.dart';
 import '../theme.dart';
 import '../update/update_dialog.dart';
@@ -134,6 +135,43 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                _Title('Apparence'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Thème'),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<String>(
+                            segments: const [
+                              ButtonSegment(value: 'dark', label: Text('Sombre'), icon: Icon(Icons.dark_mode_outlined)),
+                              ButtonSegment(value: 'light', label: Text('Clair'), icon: Icon(Icons.light_mode_outlined)),
+                              ButtonSegment(value: 'system', label: Text('Auto'), icon: Icon(Icons.brightness_auto_outlined)),
+                            ],
+                            selected: {context.watch<AppearanceState>().theme},
+                            onSelectionChanged: (v) => context.read<AppearanceState>().setTheme(v.first),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text('Taille du texte : ${(context.watch<AppearanceState>().textScale * 100).round()} %'),
+                        Slider(
+                          value: context.watch<AppearanceState>().textScale,
+                          min: 0.85,
+                          max: 1.4,
+                          divisions: 11,
+                          label: '${(context.watch<AppearanceState>().textScale * 100).round()} %',
+                          onChanged: (v) => context.read<AppearanceState>().setTextScale(v),
+                        ),
+                        Text('Aperçu : le texte des messages et des fiches.', style: TextStyle(color: VeldraColors.textMuted)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 _Title('Notifications'),
                 Card(
                   child: Column(
@@ -191,7 +229,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       ],
                     ),
                   ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                   child: Text(
                     'Les sujets suivis se choisissent dans chaque sujet du forum (cloche en haut). '

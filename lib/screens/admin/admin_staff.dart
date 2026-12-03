@@ -99,7 +99,7 @@ class _AdminStaffChatScreenState extends State<AdminStaffChatScreen> {
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(
               _online.isEmpty ? '' : 'En ligne : ${_online.map((u) => str(u['username'])).join(', ')}',
-              style: const TextStyle(color: VeldraColors.textMuted, fontSize: 12),
+              style: TextStyle(color: VeldraColors.textMuted, fontSize: 12),
             ),
           ),
         ),
@@ -140,7 +140,7 @@ class _AdminStaffChatScreenState extends State<AdminStaffChatScreen> {
                               style: const TextStyle(fontWeight: FontWeight.w600, color: VeldraColors.accent),
                             ),
                           SelectableText(str(m['content'])),
-                          Text(shortDateTime(str(m['created_at'])), style: const TextStyle(fontSize: 10, color: VeldraColors.textMuted)),
+                          Text(shortDateTime(str(m['created_at'])), style: TextStyle(fontSize: 10, color: VeldraColors.textMuted)),
                         ],
                       ),
                     ),
@@ -224,12 +224,12 @@ class AdminAnnouncementsScreen extends StatelessWidget {
                           Expanded(
                             child: Text(str(n['title']), style: const TextStyle(fontWeight: FontWeight.w700)),
                           ),
-                          if (n['is_active'] == 0 || n['is_active'] == false) const Pill('Masquée', color: VeldraColors.textMuted),
+                          if (n['is_active'] == 0 || n['is_active'] == false) Pill('Masquée', color: VeldraColors.textMuted),
                         ],
                       ),
                       Text(
                         '${str(n['author_name'])} · ${shortDate(str(n['created_at']))}',
-                        style: const TextStyle(color: VeldraColors.textMuted, fontSize: 12),
+                        style: TextStyle(color: VeldraColors.textMuted, fontSize: 12),
                       ),
                       const SizedBox(height: 6),
                       SiteHtml(str(n['content_rendered'])),

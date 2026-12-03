@@ -51,7 +51,7 @@ class _TorrentsScreenState extends State<TorrentsScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.only(left: 16.0 + c.depth * 20, right: 16),
                   title: Text(c.name),
-                  trailing: Text('${c.count}', style: const TextStyle(color: VeldraColors.textMuted)),
+                  trailing: Text('${c.count}', style: TextStyle(color: VeldraColors.textMuted)),
                   selected: c.slug == _category?.slug,
                   onTap: () => Navigator.pop(sheet, c),
                 ),

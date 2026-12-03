@@ -13,11 +13,11 @@ class SiteHtml extends StatelessWidget {
   Widget build(BuildContext context) {
     return HtmlWidget(
       html,
-      textStyle: const TextStyle(fontSize: 15, height: 1.4, color: VeldraColors.text),
+      textStyle: TextStyle(fontSize: 15, height: 1.4, color: VeldraColors.text),
       // Les images du site exigent une session : elles ne sont pas chargées
       // depuis le contenu, seulement signalées.
       customWidgetBuilder: (element) => element.localName == 'img'
-          ? const Padding(
+          ? Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -47,7 +47,7 @@ class ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 48, color: VeldraColors.textMuted),
+            Icon(Icons.cloud_off, size: 48, color: VeldraColors.textMuted),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -77,7 +77,7 @@ class EmptyState extends StatelessWidget {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: VeldraColors.textMuted),
+              style: TextStyle(color: VeldraColors.textMuted),
             ),
           ],
         ),
@@ -148,7 +148,7 @@ class ReplyBarState extends State<ReplyBar> {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: VeldraColors.surface,
           border: Border(top: BorderSide(color: VeldraColors.border)),
         ),

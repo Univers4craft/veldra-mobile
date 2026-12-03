@@ -94,6 +94,22 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Pseudo du compte d'un QR code de connexion, sans le consommer.
+  Future<String> previewQr(String code) async => ((await client.post('/connexion/qr/apercu', {'code': code}))['username'] ?? '').toString();
+
+  /// Connexion par QR code : aucun identifiant n'est saisi ni enregistré.
+  Future<void> loginWithQr(String code) async {
+    final data = await client.post('/connexion/qr', {'code': code, 'device': _deviceName()});
+    client.token = data['token'] as String;
+    if (await credentials.remember()) {
+      await _storage.write(key: _tokenKey, value: client.token);
+    }
+    _user = UserProfile.fromJson(Map<String, dynamic>.from(data['user'] as Map));
+    notice = null;
+    _locked = false;
+    notifyListeners();
+  }
+
   /// Déverrouille une session restaurée, avec l'empreinte.
   Future<bool> unlock() async {
     final ok = await credentials.authenticate('Déverrouiller Veldra');

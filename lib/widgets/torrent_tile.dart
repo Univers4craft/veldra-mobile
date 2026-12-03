@@ -40,7 +40,7 @@ class TorrentTile extends StatelessWidget {
                   child: t.preview == null
                       ? Container(
                           color: VeldraColors.surfaceRaised,
-                          child: const Icon(Icons.movie_outlined, color: VeldraColors.textMuted),
+                          child: Icon(Icons.movie_outlined, color: VeldraColors.textMuted),
                         )
                       : Image.network(
                           api.screenshotUrl(t.preview!),
@@ -74,7 +74,7 @@ class TorrentTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     DefaultTextStyle(
-                      style: const TextStyle(fontSize: 12, color: VeldraColors.textMuted),
+                      style: TextStyle(fontSize: 12, color: VeldraColors.textMuted),
                       child: Row(
                         children: [
                           Text(formatBytes(t.sizeBytes)),

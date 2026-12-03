@@ -68,7 +68,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
       onRefresh: _load,
       child: ListView.separated(
         itemCount: items.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, color: VeldraColors.border),
+        separatorBuilder: (_, _) => Divider(height: 1, color: VeldraColors.border),
         itemBuilder: (_, i) {
           final c = items[i];
           return ListTile(
@@ -88,7 +88,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(shortDate(c.lastMessageAt), style: const TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
+                Text(shortDate(c.lastMessageAt), style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
                 if (c.unread > 0) ...[const SizedBox(height: 4), Badge(label: Text('${c.unread}'), backgroundColor: VeldraColors.primary)],
               ],
             ),
@@ -221,7 +221,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
               ),
             SiteHtml(m.html),
             const SizedBox(height: 4),
-            Text(shortDateTime(m.createdAt), style: const TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
+            Text(shortDateTime(m.createdAt), style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
           ],
         ),
       ),

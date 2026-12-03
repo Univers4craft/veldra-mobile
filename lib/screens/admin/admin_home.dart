@@ -123,7 +123,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     _Tile(Icons.campaign_outlined, 'Annonces', onTap: () => _open(const AdminAnnouncementsScreen())),
                   if (can('admin.settings')) _Tile(Icons.tune, 'Paramètres du site', onTap: () => _open(const AdminSettingsScreen())),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'La console du propriétaire, la maintenance et le déploiement restent réservés au site.',
                     style: TextStyle(color: VeldraColors.textMuted, fontSize: 12),
                   ),

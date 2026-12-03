@@ -33,7 +33,7 @@ class _AdminMembersScreenState extends State<AdminMembersScreen> {
               onSubmitted: (v) => setState(() => _query = v.trim()),
             ),
             const SizedBox(height: 10),
-            Text('${data['total'] ?? items.length} membre(s)', style: const TextStyle(color: VeldraColors.textMuted)),
+            Text('${data['total'] ?? items.length} membre(s)', style: TextStyle(color: VeldraColors.textMuted)),
             for (final u in items)
               Card(
                 child: ListTile(
@@ -77,7 +77,7 @@ class AdminMemberScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(str(user['username']), style: Theme.of(context).textTheme.headlineSmall),
-            Text('${str(role['display_name'])} · ${str(d['restriction_label'])}', style: const TextStyle(color: VeldraColors.textMuted)),
+            Text('${str(role['display_name'])} · ${str(d['restriction_label'])}', style: TextStyle(color: VeldraColors.textMuted)),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -152,7 +152,7 @@ class AdminMemberScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (listOf(d['warnings_active']).isEmpty) const Text('Aucun.', style: TextStyle(color: VeldraColors.textMuted)),
+                  if (listOf(d['warnings_active']).isEmpty) Text('Aucun.', style: TextStyle(color: VeldraColors.textMuted)),
                   for (final w in listOf(d['warnings_active'])) Text('• Niveau ${w['level']} : ${str(w['reason'])}'),
                 ],
               ),
@@ -170,7 +170,7 @@ class AdminMemberScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (listOf(d['notes']).isEmpty) const Text('Aucune.', style: TextStyle(color: VeldraColors.textMuted)),
+                  if (listOf(d['notes']).isEmpty) Text('Aucune.', style: TextStyle(color: VeldraColors.textMuted)),
                   for (final n in listOf(d['notes']))
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -181,7 +181,7 @@ class AdminMemberScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'La suppression définitive d’un compte se fait uniquement depuis le site.',
               style: TextStyle(color: VeldraColors.textMuted, fontSize: 12),
             ),

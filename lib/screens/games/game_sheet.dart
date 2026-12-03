@@ -115,7 +115,7 @@ class _GameSheetState extends State<GameSheet> with SingleTickerProviderStateMix
               ],
             ),
             const SizedBox(height: 12),
-            Text(g.description, style: const TextStyle(color: VeldraColors.textMuted)),
+            Text(g.description, style: TextStyle(color: VeldraColors.textMuted)),
             if (widget.bonusPercent > 0) ...[
               const SizedBox(height: 10),
               Container(
@@ -203,7 +203,7 @@ class _ResultCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(color: VeldraColors.accent, borderRadius: BorderRadius.circular(20)),
-              child: const Text(
+              child: Text(
                 '📱 Seconde chance mobile',
                 style: TextStyle(color: VeldraColors.background, fontWeight: FontWeight.w700, fontSize: 12),
               ),
@@ -217,9 +217,8 @@ class _ResultCard extends StatelessWidget {
               r.net >= 0 ? '+${r.net} points' : '−${-r.net} points',
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: r.net >= 0 ? VeldraColors.success : VeldraColors.danger),
             ),
-            if (r.reward > 0)
-              Text('Gain ${r.reward} · mise ${r.cost}', style: const TextStyle(color: VeldraColors.textMuted, fontSize: 12)),
-            Text('Solde : ${formatPoints(r.balance)}', style: const TextStyle(color: VeldraColors.textMuted)),
+            if (r.reward > 0) Text('Gain ${r.reward} · mise ${r.cost}', style: TextStyle(color: VeldraColors.textMuted, fontSize: 12)),
+            Text('Solde : ${formatPoints(r.balance)}', style: TextStyle(color: VeldraColors.textMuted)),
           ],
         ],
       ),

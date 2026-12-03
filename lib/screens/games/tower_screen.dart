@@ -67,7 +67,7 @@ class _TowerScreenState extends State<TowerScreen> {
                 '×${_multiplier.toStringAsFixed(2)}',
                 style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: VeldraColors.gold),
               ),
-              Text('Étage $_floor / $_floors', style: const TextStyle(color: VeldraColors.textMuted)),
+              Text('Étage $_floor / $_floors', style: TextStyle(color: VeldraColors.textMuted)),
               const SizedBox(height: 8),
               Text(_message, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -82,7 +82,7 @@ class _TowerScreenState extends State<TowerScreen> {
                           children: [
                             SizedBox(
                               width: 28,
-                              child: Text('${f + 1}', style: const TextStyle(color: VeldraColors.textMuted)),
+                              child: Text('${f + 1}', style: TextStyle(color: VeldraColors.textMuted)),
                             ),
                             for (var t = 0; t < _tiles; t++)
                               Expanded(

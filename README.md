@@ -8,7 +8,9 @@ L'application parle uniquement au site, par son API mobile. Elle ne contient auc
 
 | Section | État |
 |---|---|
-| Connexion (pseudo, mot de passe, code secret), « se souvenir de moi », empreinte | ✅ |
+| Connexion (pseudo, mot de passe, code secret), par QR code, « se souvenir de moi », empreinte | ✅ |
+| Suivi du seed : Hit & Run en cours et temps de seed restant | ✅ |
+| Thème clair ou sombre, taille du texte | ✅ |
 | Accueil : dernières sorties, exclusivités, messages non lus | ✅ |
 | Torrents : recherche, catégories, fiches, NFO, captures, téléchargement du .torrent, commentaires (réponses, votes), favoris | ✅ |
 | Chat : salons, réactions, mentions, signalements, modération | ✅ |
@@ -37,6 +39,10 @@ Android 7.0 ou plus récent est nécessaire.
 ## Et sur iPhone ?
 
 Publier sur l'App Store demande un compte développeur Apple payant, que le projet n'a pas. Chaque version contient donc une IPA **non signée** (`veldra-X.Y.Z-non-signee.ipa`) qu'on peut installer soi-même avec un outil de sideloading comme AltStore ou Sideloadly, avec un identifiant Apple gratuit. Dans ce cas, iOS demande de réinstaller l'application tous les 7 jours.
+
+## Se connecter par QR code
+
+Sur le site, ouvrez **Paramètres → Accès**, section « Se connecter avec mon QR code », et confirmez votre code secret. Dans l'application, touchez **Scanner mon QR code** sur l'écran de connexion et visez le QR code. L'application affiche le pseudo du compte et demande confirmation. Le QR code ne sert qu'une fois et expire au bout de 2 minutes. Le scan se fait sur le téléphone, sans service en ligne.
 
 ## Sécurité et vie privée
 

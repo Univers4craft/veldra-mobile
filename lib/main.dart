@@ -9,13 +9,16 @@ import 'api/games_api.dart';
 import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
+import 'state/appearance_state.dart';
 import 'state/session_state.dart';
 import 'theme.dart';
 import 'update/update_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   final client = ApiClient();
   final session = SessionState(client)..restore();
+  final appearance = await AppearanceState.load();
 
   runApp(
     MultiProvider(
@@ -27,6 +30,7 @@ void main() {
         Provider(create: (_) => AdminApi(client)),
         Provider(create: (_) => UpdateService()),
         ChangeNotifierProvider.value(value: session),
+        ChangeNotifierProvider.value(value: appearance),
       ],
       child: const VeldraApp(),
     ),
@@ -38,10 +42,27 @@ class VeldraApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appearance = context.watch<AppearanceState>();
+    final brightness = switch (appearance.theme) {
+      'light' => Brightness.light,
+      'system' => MediaQuery.platformBrightnessOf(context),
+      _ => Brightness.dark,
+    };
+
+    // La clé reconstruit toute l'application au changement de thème : les
+    // couleurs de VeldraColors sont relues partout.
     return MaterialApp(
+      key: ValueKey(brightness),
       title: 'Veldra',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: buildTheme(brightness),
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: TextScaler.linear(appearance.textScale)),
+          child: child!,
+        );
+      },
       home: Consumer<SessionState>(
         builder: (context, session, _) {
           if (!session.ready) {

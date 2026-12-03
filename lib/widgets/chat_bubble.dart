@@ -32,7 +32,7 @@ class ChatBubble extends StatelessWidget {
           Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(m.date, style: const TextStyle(color: VeldraColors.textMuted, fontSize: 12)),
+              child: Text(m.date, style: TextStyle(color: VeldraColors.textMuted, fontSize: 12)),
             ),
           ),
         if (!grouped && !m.mine)
@@ -68,7 +68,7 @@ class ChatBubble extends StatelessWidget {
               children: [
                 SelectableText(m.content, style: const TextStyle(fontSize: 15, height: 1.3)),
                 const SizedBox(height: 2),
-                Text(m.time, style: const TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
+                Text(m.time, style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
               ],
             ),
           ),

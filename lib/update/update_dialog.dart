@@ -110,7 +110,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (notes.isNotEmpty) Text(notes, style: const TextStyle(color: VeldraColors.textMuted)),
+            if (notes.isNotEmpty) Text(notes, style: TextStyle(color: VeldraColors.textMuted)),
             if (!widget.service.canInstall)
               const Padding(
                 padding: EdgeInsets.only(top: 12),

@@ -36,7 +36,7 @@ class _LockScreenState extends State<LockScreen> {
                 const SizedBox(height: 20),
                 Text(user == null ? 'Veldra' : 'Bonjour ${user.username}', style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 8),
-                const Text('Déverrouillez avec votre empreinte.', style: TextStyle(color: VeldraColors.textMuted)),
+                Text('Déverrouillez avec votre empreinte.', style: TextStyle(color: VeldraColors.textMuted)),
                 const SizedBox(height: 28),
                 FilledButton.icon(
                   onPressed: _unlock,

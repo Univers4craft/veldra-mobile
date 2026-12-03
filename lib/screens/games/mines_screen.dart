@@ -155,7 +155,7 @@ class _Info extends StatelessWidget {
           value,
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color),
         ),
-        Text(label, style: const TextStyle(fontSize: 12, color: VeldraColors.textMuted)),
+        Text(label, style: TextStyle(fontSize: 12, color: VeldraColors.textMuted)),
       ],
     );
   }

@@ -456,14 +456,14 @@ class _Composer extends StatelessWidget {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: VeldraColors.surface,
           border: Border(top: BorderSide(color: VeldraColors.border)),
         ),
         child: blocked != null
             ? Padding(
                 padding: const EdgeInsets.all(8),
-                child: Text(blocked, style: const TextStyle(color: VeldraColors.textMuted)),
+                child: Text(blocked, style: TextStyle(color: VeldraColors.textMuted)),
               )
             : Row(
                 children: [

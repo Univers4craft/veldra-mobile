@@ -41,7 +41,7 @@ class AdminTorrentsScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${str(t['category_name'])} · ${formatBytes((t['size_bytes'] as num?)?.toInt() ?? 0)} · par ${str(t['uploader_name'])}',
-                        style: const TextStyle(color: VeldraColors.textMuted, fontSize: 12),
+                        style: TextStyle(color: VeldraColors.textMuted, fontSize: 12),
                       ),
                       if (seeds[str(t['id'])] != null) ...[
                         const SizedBox(height: 4),
@@ -163,7 +163,7 @@ class AdminReportScreen extends StatelessWidget {
             Text(str(reasons[str(r['reason'])] ?? r['reason']), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             Text('Objet : ${str(r['subject_type'])} #${r['subject_id']}'),
-            Text('Le ${shortDateTime(str(r['created_at']))}', style: const TextStyle(color: VeldraColors.textMuted)),
+            Text('Le ${shortDateTime(str(r['created_at']))}', style: TextStyle(color: VeldraColors.textMuted)),
             const SizedBox(height: 12),
             if (str(r['details']).isNotEmpty)
               Card(

@@ -150,7 +150,7 @@ class _ProfileCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(user.username, style: Theme.of(context).textTheme.titleLarge),
-                      Text('${user.roleLabel} · niveau ${user.level}', style: const TextStyle(color: VeldraColors.textMuted)),
+                      Text('${user.roleLabel} · niveau ${user.level}', style: TextStyle(color: VeldraColors.textMuted)),
                     ],
                   ),
                 ),
@@ -188,7 +188,7 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: VeldraColors.textMuted, fontSize: 12)),
+          Text(label, style: TextStyle(color: VeldraColors.textMuted, fontSize: 12)),
           Text(
             value,
             style: TextStyle(fontWeight: FontWeight.w600, color: color ?? VeldraColors.text),

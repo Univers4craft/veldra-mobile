@@ -92,7 +92,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     )
                   : ListView.separated(
                       itemCount: items.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1, color: VeldraColors.border),
+                      separatorBuilder: (_, _) => Divider(height: 1, color: VeldraColors.border),
                       itemBuilder: (_, i) {
                         final n = items[i];
                         final unread = n['read'] != true;
