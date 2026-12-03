@@ -9,6 +9,7 @@ import '../notifications/notification_checker.dart';
 import '../notifications/notification_prefs.dart';
 import '../state/appearance_state.dart';
 import '../state/session_state.dart';
+import '../support/app_log.dart';
 import '../theme.dart';
 import '../update/update_dialog.dart';
 import '../update/update_service.dart';
@@ -51,16 +52,27 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> with WidgetsBindi
     if (state == AppLifecycleState.resumed) _load();
   }
 
+  /// Chaque lecture a sa valeur de repli : un module du téléphone qui échoue
+  /// (notifications, empreinte) ne doit jamais bloquer tout l'écran.
+  Future<T> _safe<T>(Future<T> Function() read, T fallback, {Duration limit = const Duration(seconds: 5)}) async {
+    try {
+      return await read().timeout(limit);
+    } catch (e, stack) {
+      AppLog.add(e, stack);
+      return fallback;
+    }
+  }
+
   Future<void> _load() async {
     final store = context.read<SessionState>().credentials;
     final update = context.read<UpdateService>();
-    await NotificationChecker.syncWithSystem();
+    await _safe(NotificationChecker.syncWithSystem, null);
     final prefs = await NotificationPrefs.load();
-    final remember = await store.remember();
-    final biometric = await store.biometricEnabled();
-    final available = await store.biometricAvailable();
-    final saved = await store.hasCredentials();
-    final version = await update.currentVersion();
+    final remember = await _safe(store.remember, true);
+    final biometric = await _safe(store.biometricEnabled, false);
+    final available = await _safe(store.biometricAvailable, false);
+    final saved = await _safe(store.hasCredentials, false);
+    final version = await _safe<String?>(update.currentVersion, null);
     if (!mounted) return;
     setState(() {
       _prefs = prefs;
@@ -77,8 +89,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> with WidgetsBindi
   /// Activer demande d'abord l'autorisation au téléphone ; refusée, le
   /// réglage reste désactivé et l'on explique où l'accorder.
   Future<bool> _ensurePermission() async {
-    if (await NotificationChecker.permissionGranted()) return true;
-    if (await NotificationChecker.requestPermission() || await NotificationChecker.permissionGranted()) return true;
+    if (await _safe(NotificationChecker.permissionGranted, false)) return true;
+    if (await _safe(NotificationChecker.requestPermission, false, limit: const Duration(minutes: 2)) ||
+        await _safe(NotificationChecker.permissionGranted, false)) {
+      return true;
+    }
     if (mounted) {
       await showDialog<void>(
         context: context,

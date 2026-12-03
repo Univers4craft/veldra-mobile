@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'icône des notifications n'est citée que par son nom, depuis Dart :
+     sans cette règle, la réduction des ressources de la version publiée la
+     supprime, et les notifications (comme l'écran Paramètres) échouent. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />

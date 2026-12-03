@@ -216,7 +216,10 @@ class _WheelScreenState extends State<WheelScreen> with SingleTickerProviderStat
               ),
             ),
           ),
-          CustomPaint(size: const Size(34, 30), painter: _PointerPainter(border: VeldraColors.background)),
+          CustomPaint(
+            size: const Size(34, 30),
+            painter: _PointerPainter(border: VeldraColors.background),
+          ),
         ],
       ),
     );
