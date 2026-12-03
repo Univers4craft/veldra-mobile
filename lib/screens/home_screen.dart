@@ -6,6 +6,7 @@ import '../api/content_api.dart';
 import '../api/content_models.dart';
 import '../state/session_state.dart';
 import '../theme.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
 import '../widgets/format.dart';
 import '../widgets/torrent_tile.dart';
@@ -29,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _home = context.read<ContentApi>().cachedHome();
     _load();
   }
 
@@ -78,80 +80,82 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(tooltip: 'Mon compte', onPressed: () => _push(const AccountScreen()), icon: const Icon(Icons.account_circle_outlined)),
         ],
       ),
-      body: home == null
-          ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (user != null)
-                    Text(
-                      'Bonjour ${user.username} 👋',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  if (user != null) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _Chip(icon: Icons.swap_vert, label: 'Ratio ${user.ratio == null ? '∞' : user.ratio!.toStringAsFixed(2)}'),
-                        const SizedBox(width: 8),
-                        _Chip(icon: Icons.toll, label: '${formatPoints(user.bonusPoints)} pts', color: VeldraColors.gold),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _Shortcut(
-                          icon: Icons.mail_outline,
-                          label: 'Messages',
-                          badge: home.unreadMessages,
-                          onTap: () => _push(const MessagesScreen()),
-                        ),
+      body: ReadableWidth(
+        child: home == null
+            ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (user != null)
+                      Text(
+                        'Bonjour ${user.username} 👋',
+                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _Shortcut(icon: Icons.star_outline, label: 'Favoris', onTap: () => _push(const FavoritesScreen())),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _Shortcut(icon: Icons.casino_outlined, label: 'Jeux', onTap: () => _push(const GamesScreen())),
+                    if (user != null) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          _Chip(icon: Icons.swap_vert, label: 'Ratio ${user.ratio == null ? '∞' : user.ratio!.toStringAsFixed(2)}'),
+                          const SizedBox(width: 8),
+                          _Chip(icon: Icons.toll, label: '${formatPoints(user.bonusPoints)} pts', color: VeldraColors.gold),
+                        ],
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  FreeleechBanner(event: context.read<ContentApi>().freeleechEvent),
-                  if (home.conversations.any((c) => c.unread > 0)) ...[
-                    const SizedBox(height: 20),
-                    Text('Messages non lus', style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 6),
-                    for (final c in home.conversations.where((c) => c.unread > 0))
-                      Card(
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        child: ListTile(
-                          leading: const Icon(Icons.mark_email_unread_outlined, color: VeldraColors.primary),
-                          title: Text(c.subject.isEmpty ? c.partners : c.subject, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(c.preview, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          trailing: Badge(label: Text('${c.unread}'), backgroundColor: VeldraColors.primary),
-                          onTap: () => _push(ConversationScreen(id: c.id, title: c.subject.isEmpty ? c.partners : c.subject)),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _Shortcut(
+                            icon: Icons.mail_outline,
+                            label: 'Messages',
+                            badge: home.unreadMessages,
+                            onTap: () => _push(const MessagesScreen()),
+                          ),
                         ),
-                      ),
-                  ],
-                  if (home.exclusives.isNotEmpty) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _Shortcut(icon: Icons.star_outline, label: 'Favoris', onTap: () => _push(const FavoritesScreen())),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _Shortcut(icon: Icons.casino_outlined, label: 'Jeux', onTap: () => _push(const GamesScreen())),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    FreeleechBanner(event: context.read<ContentApi>().freeleechEvent),
+                    if (home.conversations.any((c) => c.unread > 0)) ...[
+                      const SizedBox(height: 20),
+                      Text('Messages non lus', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 6),
+                      for (final c in home.conversations.where((c) => c.unread > 0))
+                        Card(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          child: ListTile(
+                            leading: const Icon(Icons.mark_email_unread_outlined, color: VeldraColors.primary),
+                            title: Text(c.subject.isEmpty ? c.partners : c.subject, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(c.preview, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            trailing: Badge(label: Text('${c.unread}'), backgroundColor: VeldraColors.primary),
+                            onTap: () => _push(ConversationScreen(id: c.id, title: c.subject.isEmpty ? c.partners : c.subject)),
+                          ),
+                        ),
+                    ],
+                    if (home.exclusives.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      Text('Exclusivités', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 6),
+                      for (final t in home.exclusives) TorrentTile(torrent: t),
+                    ],
                     const SizedBox(height: 20),
-                    Text('Exclusivités', style: Theme.of(context).textTheme.titleMedium),
+                    Text('Dernières sorties', style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 6),
-                    for (final t in home.exclusives) TorrentTile(torrent: t),
+                    for (final t in home.latest) TorrentTile(torrent: t),
                   ],
-                  const SizedBox(height: 20),
-                  Text('Dernières sorties', style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 6),
-                  for (final t in home.latest) TorrentTile(torrent: t),
-                ],
+                ),
               ),
-            ),
+      ),
     );
   }
 }

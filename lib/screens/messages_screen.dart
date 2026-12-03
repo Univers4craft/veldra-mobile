@@ -6,6 +6,7 @@ import '../api/api_exception.dart';
 import '../api/content_api.dart';
 import '../api/content_models.dart';
 import '../theme.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
 import '../widgets/format.dart';
 
@@ -21,6 +22,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
   ({List<Conversation> direct, List<Conversation> group, int unread})? _inbox;
   String? _error;
   bool _archives = false;
+
+  /// Conversation ouverte dans le volet de droite, sur grand écran.
+  Conversation? _selected;
 
   @override
   void initState() {
@@ -43,6 +47,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
   }
 
   Future<void> _open(Conversation c) async {
+    if (Adaptive.isExpanded(context)) {
+      setState(() => _selected = c);
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ConversationScreen(id: c.id, title: c.subject.isEmpty ? c.partners : c.subject),
@@ -74,6 +82,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
         itemBuilder: (_, i) {
           final c = items[i];
           return ListTile(
+            selected: _selected?.id == c.id && Adaptive.isExpanded(context),
             onTap: () => _open(c),
             leading: CircleAvatar(
               backgroundColor: VeldraColors.surfaceRaised,
@@ -102,6 +111,29 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final inbox = _inboxView(context);
+    if (!Adaptive.isExpanded(context)) return inbox;
+    final c = _selected;
+    return TwoPane(
+      firstWidth: 380,
+      first: inbox,
+      second: c == null
+          ? const Scaffold(
+              body: EmptyState(icon: Icons.forum_outlined, text: 'Choisissez une conversation.'),
+            )
+          : ConversationScreen(
+              key: ValueKey(c.id),
+              id: c.id,
+              title: c.subject.isEmpty ? c.partners : c.subject,
+              onClose: () {
+                setState(() => _selected = null);
+                _load();
+              },
+            ),
+    );
+  }
+
+  Widget _inboxView(BuildContext context) {
     final inbox = _inbox;
     return DefaultTabController(
       length: 2,
@@ -144,9 +176,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
 /// Un fil de messages privés.
 class ConversationScreen extends StatefulWidget {
-  const ConversationScreen({super.key, required this.id, required this.title});
+  const ConversationScreen({super.key, required this.id, required this.title, this.onClose});
   final int id;
   final String title;
+
+  /// En volet (grand écran) : fermer le fil revient à le désélectionner,
+  /// pas à quitter la messagerie.
+  final VoidCallback? onClose;
 
   @override
   State<ConversationScreen> createState() => _ConversationScreenState();
@@ -240,7 +276,11 @@ class _ConversationScreenState extends State<ConversationScreen> {
       if (!mounted) return;
       if (done != null) toast(context, done);
       if (close) {
-        Navigator.of(context).pop();
+        if (widget.onClose != null) {
+          widget.onClose!();
+        } else {
+          Navigator.of(context).pop();
+        }
       } else {
         await _load();
       }

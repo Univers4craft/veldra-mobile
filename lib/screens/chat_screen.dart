@@ -39,6 +39,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _noOlder = false;
   Timer? _timer;
   bool _foreground = true;
+  DateTime _lastActivity = DateTime.now();
+  int _loop = 0;
 
   ChatApi get _api => context.read<ChatApi>();
 
@@ -47,6 +49,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_onScroll);
+    _input.addListener(_wake);
+    _info = _api.cachedInfo();
     _loadInfo();
   }
 
@@ -71,12 +75,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Temps réel, au rythme du site (une seconde) : chaque vérification
+  /// attend la fin de la précédente, et le rythme ralentit quand le salon
+  /// est calme depuis une minute, puis repart dès qu'un message arrive.
   void _schedule() {
     _timer?.cancel();
-    if (widget.active && _foreground && _channel != null) {
-      _poll();
-      _timer = Timer.periodic(AppConfig.chatPollInterval, (_) => _poll());
-    }
+    // Une seule boucle à la fois : une vérification encore en cours d'une
+    // boucle précédente (changement de salon) ne relance rien.
+    final loop = ++_loop;
+    if (!(widget.active && _foreground && _channel != null)) return;
+    _poll().whenComplete(() {
+      if (!mounted || loop != _loop || !(widget.active && _foreground)) return;
+      final calm = DateTime.now().difference(_lastActivity) > const Duration(minutes: 1);
+      _timer = Timer(calm ? AppConfig.chatIdlePollInterval : AppConfig.chatPollInterval, _schedule);
+    });
+  }
+
+  void _wake() {
+    final wasCalm = DateTime.now().difference(_lastActivity) > const Duration(minutes: 1);
+    _lastActivity = DateTime.now();
+    // Sortie du mode calme : on vérifie tout de suite, sans attendre.
+    if (wasCalm && _timer?.isActive == true) _schedule();
   }
 
   Future<void> _loadInfo() async {
@@ -96,6 +115,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Future<void> _openChannel(String? slug) async {
     if (slug == null) return;
+    _wake();
+    _loop++;
     _timer?.cancel();
     setState(() {
       _channel = slug;
@@ -129,7 +150,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           _messages.removeWhere((m) => !page.existing.contains(m.id));
         }
         final known = _messages.map((m) => m.id).toSet();
-        _messages.addAll(page.messages.where((m) => !known.contains(m.id)));
+        final fresh = page.messages.where((m) => !known.contains(m.id)).toList();
+        if (fresh.isNotEmpty) _wake();
+        _messages.addAll(fresh);
         _applyReactions(page.reactions);
         _online = page.online;
         _error = null;
@@ -171,6 +194,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _send() async {
+    _wake();
     final text = _input.text.trim();
     final slug = _channel;
     if (text.isEmpty || slug == null || _sending) return;

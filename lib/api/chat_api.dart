@@ -17,6 +17,11 @@ class ChatApi {
 
   Future<ChatInfo> info() async => ChatInfo.fromJson(await _client.get('/chat/salons'));
 
+  ChatInfo? cachedInfo() {
+    final d = _client.peek('/chat/salons');
+    return d == null ? null : ChatInfo.fromJson(d);
+  }
+
   Future<ChatPage> messages(String slug, {int after = 0, int before = 0, List<int> visible = const []}) async {
     final data = await _client.get(
       '/chat/$slug/messages',

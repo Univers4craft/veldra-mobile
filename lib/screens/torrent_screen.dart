@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../widgets/cached_image.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +11,7 @@ import '../api/api_exception.dart';
 import '../api/content_api.dart';
 import '../api/content_models.dart';
 import '../theme.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
 import '../widgets/format.dart';
 
@@ -152,9 +155,11 @@ class _TorrentScreenState extends State<TorrentScreen> {
             ),
         ],
       ),
-      body: t == null
-          ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
-          : RefreshIndicator(onRefresh: _load, child: _content(t)),
+      body: ReadableWidth(
+        child: t == null
+            ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
+            : RefreshIndicator(onRefresh: _load, child: _content(t)),
+      ),
       bottomNavigationBar: t != null && t.canComment ? ReplyBar(hint: 'Ajouter un commentaire…', onSend: _comment) : null,
     );
   }
@@ -172,11 +177,11 @@ class _TorrentScreenState extends State<TorrentScreen> {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) => ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: Image.network(
-                  _api.screenshotUrl(t.screenshots[i]),
+                child: CachedImage(
+                  url: _api.screenshotUrl(t.screenshots[i]),
                   headers: _api.client.authHeaders,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(width: 120, color: VeldraColors.surfaceRaised),
+                  error: Container(width: 120, color: VeldraColors.surfaceRaised),
                 ),
               ),
             ),

@@ -72,6 +72,11 @@ class GamesApi {
 
   Future<GamesCatalog> catalog() async => GamesCatalog.fromJson(await _client.get('/jeux'));
 
+  GamesCatalog? cachedCatalog() {
+    final d = _client.peek('/jeux');
+    return d == null ? null : GamesCatalog.fromJson(d);
+  }
+
   Future<GameResult> play(String game, String choice) => _result(() => _client.post('/jeux/jouer', {'game': game, 'choice': choice}));
 
   Future<GameResult> reveal(String game, int gameId, int position) =>

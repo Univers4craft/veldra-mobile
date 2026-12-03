@@ -5,13 +5,16 @@ import '../state/session_state.dart';
 import '../theme.dart';
 import '../widgets/format.dart';
 import 'account_screen.dart';
+import 'achievements_screen.dart';
 import 'admin/admin_home.dart';
 import 'app_settings_screen.dart';
+import 'bug_report_screen.dart';
 import 'favorites_screen.dart';
 import 'games/games_screen.dart';
 import 'hit_and_run_screen.dart';
 import 'messages_screen.dart';
 import 'notifications_screen.dart';
+import 'wheel_screen.dart';
 
 /// Tout ce qui n'a pas son onglet : jeux, messages, compte, administration…
 class MenuScreen extends StatelessWidget {
@@ -46,12 +49,13 @@ class MenuScreen extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           GridView.count(
-            crossAxisCount: 3,
+            crossAxisCount: MediaQuery.sizeOf(context).width >= 600 ? 5 : 3,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
             children: [
+              _Tile('🎡', 'Roue du jour', VeldraColors.accent, () => _open(context, const WheelScreen())),
               _Tile('🎰', 'Jeux', VeldraColors.gold, () => _open(context, const GamesScreen())),
               _Tile('✉️', 'Messages', VeldraColors.primary, () => _open(context, const MessagesScreen()), badge: unreadMessages),
               _Tile(
@@ -64,7 +68,9 @@ class MenuScreen extends StatelessWidget {
               _Tile('⭐', 'Favoris', VeldraColors.gold, () => _open(context, const FavoritesScreen())),
               _Tile('🌱', 'Suivi du seed', VeldraColors.success, () => _open(context, const HitAndRunScreen())),
               _Tile('👤', 'Mon compte', VeldraColors.primary, () => _open(context, const AccountScreen())),
+              _Tile('🏆', 'Succès', VeldraColors.gold, () => _open(context, const AchievementsScreen())),
               _Tile('⚙️', 'Paramètres', VeldraColors.textMuted, () => _open(context, const AppSettingsScreen())),
+              _Tile('🐞', 'Signaler un bug', VeldraColors.danger, () => _open(context, const BugReportScreen())),
             ],
           ),
           if (user?.staff ?? false) ...[

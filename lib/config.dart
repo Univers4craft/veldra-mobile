@@ -14,5 +14,9 @@ class AppConfig {
   static const String updateRepository = 'Veldra-opensource/veldra-mobile';
 
   /// Intervalle de rafraîchissement du chat quand l'écran est visible.
-  static const Duration chatPollInterval = Duration(seconds: 3);
+  /// Même rythme que le chat du site.
+  static const Duration chatPollInterval = Duration(seconds: 1);
+
+  /// Rythme quand le salon est calme depuis une minute.
+  static const Duration chatIdlePollInterval = Duration(seconds: 4);
 }

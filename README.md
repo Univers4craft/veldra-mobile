@@ -13,10 +13,13 @@ L'application parle uniquement au site, par son API mobile. Elle ne contient auc
 | Thème clair ou sombre, taille du texte | ✅ |
 | Accueil : dernières sorties, exclusivités, messages non lus | ✅ |
 | Torrents : recherche, catégories, fiches, NFO, captures, téléchargement du .torrent, commentaires (réponses, votes), favoris | ✅ |
-| Chat : salons, répondre, citer, réactions, mentions, signalements, silence, modération (boutons visibles sous chaque message) | ✅ |
+| Chat en temps réel (une seconde, comme le site) : salons, répondre, citer, réactions, mentions, signalements, silence, modération (boutons visibles sous chaque message) | ✅ |
 | Forum : lecture, répondre, citer, réactions (J’aime, Utile, Merci), modification, meilleure réponse, signalement, suivi, recherche, modération | ✅ |
 | Messagerie privée et groupes : recherche, épingler, archiver, non lu, renommer, membres, modifier, citer, signaler | ✅ |
 | Mini-jeux, dont Mines et Tower, avec bonus de chance mobile | ✅ |
+| Roue de la fortune quotidienne et succès, exclusifs à l'application | ✅ |
+| Tablettes, grands écrans et écrans pliants (Galaxy Fold…) | ✅ |
+| Signaler un bug depuis l'application | ✅ |
 | Notifications sur le téléphone, réglables type par type (dont « tout le forum », exclusif à l'application) | ✅ |
 | Administration pour l'équipe : torrents à valider, signalements, avertissements, membres, chat du staff, annonces, paramètres | ✅ |
 | Mises à jour depuis l'application | ✅ |
@@ -57,6 +60,22 @@ Sur le site, ouvrez **Paramètres → Accès**, section « Se connecter avec mon
 ## Notifications
 
 L'application vérifie elle-même ce qui est nouveau sur veldra.cc, en arrière-plan (toutes les 15 minutes au minimum, c'est la limite d'Android) et à chaque ouverture. Aucun service tiers (comme Firebase) ne reçoit vos notifications. Chaque type d'alerte se règle dans Menu → Paramètres. Si Android n'autorise pas les notifications de Veldra, elles apparaissent désactivées ; les activer demande l'autorisation au téléphone.
+
+## Roue de la fortune et succès
+
+Menu → **Roue du jour** : un tour gratuit par jour, pour des points bonus, de l'upload offert ou un freeleech personnel de 24 h. C'est le site qui tire la case, avec des probabilités publiques affichées sous la roue ; l'application ne fait qu'afficher le résultat. Menu → **Succès** liste les succès qu'on ne peut obtenir que dans l'application (première connexion par QR code, 10 réactions dans le chat, 7 jours de roue d'affilée…). Ils apparaissent sur le profil du site.
+
+## Tablettes et écrans pliants
+
+Sur un écran large (tablette, Galaxy Fold déplié), la barre du bas devient un rail sur le côté et la messagerie s'affiche en deux volets. Plier ou déplier le téléphone réorganise l'écran à chaud, sans perdre ce qui est ouvert ; en posture « livre », les deux volets s'arrêtent au pli.
+
+## Signaler un bug
+
+Menu → **Signaler un bug** : le rapport devient une issue publique dans ce dépôt. L'application l'envoie au site, qui crée l'issue avec son propre jeton : aucun jeton GitHub n'est dans l'application. Le pseudo n'y figure pas, et adresses IP, e-mails, jetons et passkeys sont masqués (par l'application, puis par le site). Le journal technique joint est facultatif.
+
+## Rapidité
+
+Les listes (accueil, torrents, forum, jeux, chat) s'affichent tout de suite avec la dernière version connue pendant que la nouvelle arrive, et les affiches déjà vues ne sont pas retéléchargées. Ce cache reste dans le dossier privé de l'application et est effacé à la déconnexion ; les messages privés n'y entrent pas.
 
 ## Administration
 

@@ -13,6 +13,37 @@ class ContentApi {
 
   ApiClient get client => _client;
 
+  /// Dernier accueil connu, pour un affichage instantané (null sinon).
+  HomeData? cachedHome() {
+    final d = _client.peek('/accueil');
+    return d == null ? null : HomeData.fromJson(d);
+  }
+
+  ({List<ForumCategory> categories, bool canCreate})? cachedForum() {
+    final d = _client.peek('/forum');
+    return d == null ? null : _forum(d);
+  }
+
+  Paged<TorrentSummary>? cachedTorrents({
+    String q = '',
+    bool freeleech = false,
+    bool exclusive = false,
+    String sort = 'recent',
+    String? category,
+  }) {
+    final d = _client.peek('/torrents', query: _torrentQuery(q, 1, freeleech, exclusive, sort, category));
+    return d == null ? null : Paged.fromJson(d, TorrentSummary.fromJson);
+  }
+
+  Map<String, String> _torrentQuery(String q, int page, bool freeleech, bool exclusive, String sort, String? category) => {
+    if (q.isNotEmpty) 'q': q,
+    'categorie': ?category,
+    'page': '$page',
+    if (freeleech) 'freeleech': '1',
+    if (exclusive) 'exclusif': '1',
+    'tri': sort,
+  };
+
   Future<HomeData> home() async {
     final home = HomeData.fromJson(await _client.get('/accueil'));
     freeleechEvent.value = home.freeleechEvent;
@@ -27,17 +58,7 @@ class ContentApi {
     String sort = 'recent',
     String? category,
   }) async {
-    final data = await _client.get(
-      '/torrents',
-      query: {
-        if (q.isNotEmpty) 'q': q,
-        'categorie': ?category,
-        'page': '$page',
-        if (freeleech) 'freeleech': '1',
-        if (exclusive) 'exclusif': '1',
-        'tri': sort,
-      },
-    );
+    final data = await _client.get('/torrents', query: _torrentQuery(q, page, freeleech, exclusive, sort, category));
     freeleechEvent.value = freeleechReason(data);
     return Paged.fromJson(data, TorrentSummary.fromJson);
   }
@@ -95,8 +116,9 @@ class ContentApi {
   Future<int> startConversation(String recipients, String subject, String content) async =>
       ((await _client.post('/messages', {'recipients': recipients, 'subject': subject, 'content': content}))['id'] as num).toInt();
 
-  Future<({List<ForumCategory> categories, bool canCreate})> forum() async {
-    final data = await _client.get('/forum');
+  Future<({List<ForumCategory> categories, bool canCreate})> forum() async => _forum(await _client.get('/forum'));
+
+  ({List<ForumCategory> categories, bool canCreate}) _forum(Map<String, dynamic> data) {
     return (
       categories: [for (final c in (data['categories'] as List? ?? const [])) ForumCategory.fromJson(Map<String, dynamic>.from(c as Map))],
       canCreate: data['can_create_topic'] == true,

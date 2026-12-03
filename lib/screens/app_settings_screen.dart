@@ -12,6 +12,7 @@ import '../state/session_state.dart';
 import '../theme.dart';
 import '../update/update_dialog.dart';
 import '../update/update_service.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
 
 /// Tous les réglages de l'application, réunis au même endroit.
@@ -174,171 +175,175 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> with WidgetsBindi
 
     return Scaffold(
       appBar: AppBar(title: const Text('Paramètres')),
-      body: prefs == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                _Title('Apparence'),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Thème'),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          child: SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(value: 'dark', label: Text('Sombre'), icon: Icon(Icons.dark_mode_outlined)),
-                              ButtonSegment(value: 'light', label: Text('Clair'), icon: Icon(Icons.light_mode_outlined)),
-                              ButtonSegment(value: 'system', label: Text('Auto'), icon: Icon(Icons.brightness_auto_outlined)),
-                            ],
-                            selected: {context.watch<AppearanceState>().theme},
-                            onSelectionChanged: (v) => context.read<AppearanceState>().setTheme(v.first),
+      body: ReadableWidth(
+        child: prefs == null
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _Title('Apparence'),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Thème'),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: SegmentedButton<String>(
+                              segments: const [
+                                ButtonSegment(value: 'dark', label: Text('Sombre'), icon: Icon(Icons.dark_mode_outlined)),
+                                ButtonSegment(value: 'light', label: Text('Clair'), icon: Icon(Icons.light_mode_outlined)),
+                                ButtonSegment(value: 'system', label: Text('Auto'), icon: Icon(Icons.brightness_auto_outlined)),
+                              ],
+                              selected: {context.watch<AppearanceState>().theme},
+                              onSelectionChanged: (v) => context.read<AppearanceState>().setTheme(v.first),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text('Taille du texte : ${(context.watch<AppearanceState>().textScale * 100).round()} %'),
-                        Slider(
-                          value: context.watch<AppearanceState>().textScale,
-                          min: 0.85,
-                          max: 1.4,
-                          divisions: 11,
-                          label: '${(context.watch<AppearanceState>().textScale * 100).round()} %',
-                          onChanged: (v) => context.read<AppearanceState>().setTextScale(v),
-                        ),
-                        Text('Aperçu : le texte des messages et des fiches.', style: TextStyle(color: VeldraColors.textMuted)),
-                      ],
+                          const SizedBox(height: 16),
+                          Text('Taille du texte : ${(context.watch<AppearanceState>().textScale * 100).round()} %'),
+                          Slider(
+                            value: context.watch<AppearanceState>().textScale,
+                            min: 0.85,
+                            max: 1.4,
+                            divisions: 11,
+                            label: '${(context.watch<AppearanceState>().textScale * 100).round()} %',
+                            onChanged: (v) => context.read<AppearanceState>().setTextScale(v),
+                          ),
+                          Text('Aperçu : le texte des messages et des fiches.', style: TextStyle(color: VeldraColors.textMuted)),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                _Title('Notifications'),
-                Card(
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        secondary: const Icon(Icons.notifications_outlined),
-                        title: const Text('Notifications sur ce téléphone'),
-                        subtitle: Text(
-                          _background
-                              ? 'Vérifiées en arrière-plan, directement auprès de ${Uri.parse(AppConfig.siteUrl).host}.'
-                              : 'Vérifiées à l’ouverture de l’application.',
-                        ),
-                        value: prefs.enabled,
-                        onChanged: _setEnabled,
-                      ),
-                      if (_background && prefs.enabled)
-                        ListTile(
-                          leading: const Icon(Icons.timer_outlined),
-                          title: const Text('Fréquence'),
-                          subtitle: const Text('15 minutes au minimum : c’est la limite fixée par Android.'),
-                          trailing: DropdownButton<int>(
-                            value: prefs.minutes,
-                            items: const [
-                              DropdownMenuItem(value: 15, child: Text('15 min')),
-                              DropdownMenuItem(value: 30, child: Text('30 min')),
-                              DropdownMenuItem(value: 60, child: Text('1 h')),
-                              DropdownMenuItem(value: 180, child: Text('3 h')),
-                            ],
-                            onChanged: _setMinutes,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (prefs.enabled)
+                  const SizedBox(height: 12),
+                  _Title('Notifications'),
                   Card(
                     child: Column(
                       children: [
-                        for (final e in NotificationPrefs.categories.entries)
-                          if (staff || !e.key.startsWith('staff_'))
-                            SwitchListTile(
-                              title: Text(e.value.$1),
-                              subtitle: Text(e.value.$2),
-                              value: prefs.isOn(e.key),
-                              onChanged: (v) => _setCategory(e.key, v),
+                        SwitchListTile(
+                          secondary: const Icon(Icons.notifications_outlined),
+                          title: const Text('Notifications sur ce téléphone'),
+                          subtitle: Text(
+                            _background
+                                ? 'Vérifiées en arrière-plan, directement auprès de ${Uri.parse(AppConfig.siteUrl).host}.'
+                                : 'Vérifiées à l’ouverture de l’application.',
+                          ),
+                          value: prefs.enabled,
+                          onChanged: _setEnabled,
+                        ),
+                        if (_background && prefs.enabled)
+                          ListTile(
+                            leading: const Icon(Icons.timer_outlined),
+                            title: const Text('Fréquence'),
+                            subtitle: const Text('15 minutes au minimum : c’est la limite fixée par Android.'),
+                            trailing: DropdownButton<int>(
+                              value: prefs.minutes,
+                              items: const [
+                                DropdownMenuItem(value: 15, child: Text('15 min')),
+                                DropdownMenuItem(value: 30, child: Text('30 min')),
+                                DropdownMenuItem(value: 60, child: Text('1 h')),
+                                DropdownMenuItem(value: 180, child: Text('3 h')),
+                              ],
+                              onChanged: _setMinutes,
                             ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (prefs.enabled)
+                    Card(
+                      child: Column(
+                        children: [
+                          for (final e in NotificationPrefs.categories.entries)
+                            if (staff || !e.key.startsWith('staff_'))
+                              SwitchListTile(
+                                title: Text(e.value.$1),
+                                subtitle: Text(e.value.$2),
+                                value: prefs.isOn(e.key),
+                                onChanged: (v) => _setCategory(e.key, v),
+                              ),
+                          ListTile(
+                            leading: const Icon(Icons.send_outlined),
+                            title: const Text('Envoyer une notification de test'),
+                            onTap: () async {
+                              await NotificationChecker.requestPermission();
+                              await NotificationChecker.test();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    child: Text(
+                      'Les sujets suivis se choisissent dans chaque sujet du forum (cloche en haut). '
+                      'Aucun service tiers ne reçoit vos notifications.',
+                      style: TextStyle(color: VeldraColors.textMuted, fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _Title('Connexion et sécurité'),
+                  Card(
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          secondary: const Icon(Icons.login),
+                          title: const Text('Se souvenir de moi'),
+                          subtitle: const Text('Rester connecté après la fermeture de l’application.'),
+                          value: _remember,
+                          onChanged: _setRemember,
+                        ),
+                        SwitchListTile(
+                          secondary: const Icon(Icons.fingerprint),
+                          title: const Text('Empreinte'),
+                          subtitle: Text(
+                            _biometricAvailable
+                                ? 'Déverrouiller l’application et se reconnecter avec l’empreinte.'
+                                : 'Aucune empreinte configurée sur ce téléphone.',
+                          ),
+                          value: _biometric,
+                          onChanged: _biometricAvailable ? _toggleBiometric : null,
+                        ),
                         ListTile(
-                          leading: const Icon(Icons.send_outlined),
-                          title: const Text('Envoyer une notification de test'),
-                          onTap: () async {
-                            await NotificationChecker.requestPermission();
-                            await NotificationChecker.test();
-                          },
+                          leading: const Icon(Icons.key_outlined),
+                          title: const Text('Identifiants enregistrés'),
+                          subtitle: Text(
+                            _hasCredentials
+                                ? 'Chiffrés sur ce téléphone.'
+                                : 'Aucun. Cochez « Enregistrer mes identifiants » à la connexion.',
+                          ),
+                          trailing: _hasCredentials ? TextButton(onPressed: _forgetCredentials, child: const Text('Effacer')) : null,
                         ),
                       ],
                     ),
                   ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                  child: Text(
-                    'Les sujets suivis se choisissent dans chaque sujet du forum (cloche en haut). '
-                    'Aucun service tiers ne reçoit vos notifications.',
-                    style: TextStyle(color: VeldraColors.textMuted, fontSize: 12),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _Title('Connexion et sécurité'),
-                Card(
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        secondary: const Icon(Icons.login),
-                        title: const Text('Se souvenir de moi'),
-                        subtitle: const Text('Rester connecté après la fermeture de l’application.'),
-                        value: _remember,
-                        onChanged: _setRemember,
-                      ),
-                      SwitchListTile(
-                        secondary: const Icon(Icons.fingerprint),
-                        title: const Text('Empreinte'),
-                        subtitle: Text(
-                          _biometricAvailable
-                              ? 'Déverrouiller l’application et se reconnecter avec l’empreinte.'
-                              : 'Aucune empreinte configurée sur ce téléphone.',
+                  const SizedBox(height: 12),
+                  _Title('Application'),
+                  Card(
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.system_update_outlined),
+                          title: const Text('Rechercher une mise à jour'),
+                          subtitle: Text(_version == null ? '' : 'Version installée : $_version'),
+                          trailing: _checking
+                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                              : null,
+                          onTap: _checking ? null : _checkUpdate,
                         ),
-                        value: _biometric,
-                        onChanged: _biometricAvailable ? _toggleBiometric : null,
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.key_outlined),
-                        title: const Text('Identifiants enregistrés'),
-                        subtitle: Text(
-                          _hasCredentials ? 'Chiffrés sur ce téléphone.' : 'Aucun. Cochez « Enregistrer mes identifiants » à la connexion.',
+                        ListTile(
+                          leading: const Icon(Icons.public),
+                          title: const Text('Site'),
+                          subtitle: Text(Uri.parse(AppConfig.siteUrl).host),
                         ),
-                        trailing: _hasCredentials ? TextButton(onPressed: _forgetCredentials, child: const Text('Effacer')) : null,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                _Title('Application'),
-                Card(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.system_update_outlined),
-                        title: const Text('Rechercher une mise à jour'),
-                        subtitle: Text(_version == null ? '' : 'Version installée : $_version'),
-                        trailing: _checking
-                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                            : null,
-                        onTap: _checking ? null : _checkUpdate,
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.public),
-                        title: const Text('Site'),
-                        subtitle: Text(Uri.parse(AppConfig.siteUrl).host),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }

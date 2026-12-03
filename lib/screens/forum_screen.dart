@@ -5,6 +5,7 @@ import '../api/api_exception.dart';
 import '../api/content_api.dart';
 import '../api/content_models.dart';
 import '../theme.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
 import '../widgets/format.dart';
 import '../widgets/paged_list.dart';
@@ -24,6 +25,7 @@ class _ForumScreenState extends State<ForumScreen> {
   @override
   void initState() {
     super.initState();
+    _categories = context.read<ContentApi>().cachedForum()?.categories;
     _load();
   }
 
@@ -55,57 +57,59 @@ class _ForumScreenState extends State<ForumScreen> {
           ),
         ],
       ),
-      body: cats == null
-          ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(12),
-                children: [
-                  for (final c in cats) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
-                      child: Text(
-                        c.name.toUpperCase(),
-                        style: TextStyle(color: VeldraColors.textMuted, fontSize: 12, letterSpacing: 1.1, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    for (final f in c.forums)
-                      Card(
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        child: ListTile(
-                          onTap: () async {
-                            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ForumTopicsScreen(forum: f)));
-                            _load();
-                          },
-                          title: Row(
-                            children: [
-                              Expanded(
-                                child: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              ),
-                              if (f.unread > 0) Badge(label: Text('${f.unread}'), backgroundColor: VeldraColors.primary),
-                            ],
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (f.description.isNotEmpty) Text(f.description, maxLines: 2, overflow: TextOverflow.ellipsis),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${f.topicCount} sujets · ${f.postCount} messages'
-                                '${f.lastTopicTitle != null ? ' · dernier : ${f.lastTopicTitle}' : ''}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12, color: VeldraColors.textMuted),
-                              ),
-                            ],
-                          ),
+      body: ReadableWidth(
+        child: cats == null
+            ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.all(12),
+                  children: [
+                    for (final c in cats) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                        child: Text(
+                          c.name.toUpperCase(),
+                          style: TextStyle(color: VeldraColors.textMuted, fontSize: 12, letterSpacing: 1.1, fontWeight: FontWeight.w700),
                         ),
                       ),
+                      for (final f in c.forums)
+                        Card(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          child: ListTile(
+                            onTap: () async {
+                              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ForumTopicsScreen(forum: f)));
+                              _load();
+                            },
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                ),
+                                if (f.unread > 0) Badge(label: Text('${f.unread}'), backgroundColor: VeldraColors.primary),
+                              ],
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (f.description.isNotEmpty) Text(f.description, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${f.topicCount} sujets · ${f.postCount} messages'
+                                  '${f.lastTopicTitle != null ? ' · dernier : ${f.lastTopicTitle}' : ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, color: VeldraColors.textMuted),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
+      ),
     );
   }
 }
@@ -144,6 +148,7 @@ class _ForumTopicsScreenState extends State<ForumTopicsScreen> {
           ? FloatingActionButton.extended(onPressed: _newTopic, icon: const Icon(Icons.add), label: const Text('Nouveau sujet'))
           : null,
       body: PagedList<TopicSummary>(
+        columnWidth: double.infinity,
         key: _list,
         load: (page) async {
           final data = await api.forumTopics(widget.forum.slug, page: page);
@@ -382,106 +387,108 @@ class _TopicScreenState extends State<TopicScreen> {
             ),
         ],
       ),
-      body: t == null
-          ? (_error != null
-                ? ErrorState(message: _error!, onRetry: () => _load(page: 1))
-                : const Center(child: CircularProgressIndicator()))
-          : ListView(
-              controller: _scroll,
-              padding: const EdgeInsets.all(12),
-              children: [
-                for (final p in t.posts.items)
-                  Card(
-                    margin: const EdgeInsets.symmetric(vertical: 5),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (p.solution)
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 6),
-                              child: Pill('✓ Meilleure réponse', color: VeldraColors.success),
+      body: ReadableWidth(
+        child: t == null
+            ? (_error != null
+                  ? ErrorState(message: _error!, onRetry: () => _load(page: 1))
+                  : const Center(child: CircularProgressIndicator()))
+            : ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.all(12),
+                children: [
+                  for (final p in t.posts.items)
+                    Card(
+                      margin: const EdgeInsets.symmetric(vertical: 5),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (p.solution)
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 6),
+                                child: Pill('✓ Meilleure réponse', color: VeldraColors.success),
+                              ),
+                            Row(
+                              children: [
+                                Text(p.author, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                const SizedBox(width: 8),
+                                if (p.role.isNotEmpty) Pill(p.role, color: _roleColor(p.roleColor)),
+                                const Spacer(),
+                                Text(shortDateTime(p.createdAt), style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
+                              ],
                             ),
-                          Row(
-                            children: [
-                              Text(p.author, style: const TextStyle(fontWeight: FontWeight.w700)),
-                              const SizedBox(width: 8),
-                              if (p.role.isNotEmpty) Pill(p.role, color: _roleColor(p.roleColor)),
-                              const Spacer(),
-                              Text(shortDateTime(p.createdAt), style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          SiteHtml(p.html),
-                          if (p.edited) Text('modifié', style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
-                          const SizedBox(height: 6),
-                          // Réactions, comme sous chaque message du site.
-                          p.own
-                              ? Text(
-                                  '${p.reactions.values.fold<int>(0, (a, r) => a + r.count)} réaction(s)',
-                                  style: TextStyle(fontSize: 12, color: VeldraColors.textMuted),
-                                )
-                              : Wrap(
-                                  spacing: 6,
-                                  children: [
-                                    for (final e in _reactionLabels.entries)
-                                      FilterChip(
-                                        visualDensity: VisualDensity.compact,
-                                        avatar: Icon(_reactionIcons[e.key], size: 16),
-                                        label: Text('${e.value} ${p.reactions[e.key]?.count ?? 0}'),
-                                        selected: p.reactions[e.key]?.mine ?? false,
-                                        onSelected: t.canReply ? (_) => _react(p, e.key) : null,
-                                      ),
-                                  ],
-                                ),
-                          // Outils du message, visibles comme sur le site.
-                          Wrap(
-                            spacing: 0,
-                            children: [
-                              if (t.canReply && !p.own) _tool('Répondre', Icons.reply, () => _replyTo(p)),
-                              if (t.canReply) _tool('Citer', Icons.format_quote, () => _postAction(p, 'quote')),
-                              if (!p.first && t.canMarkSolution)
-                                _tool(
-                                  p.solution ? 'Retirer la solution' : 'Marquer comme solution',
-                                  Icons.check_circle_outline,
-                                  () => _postAction(p, 'solution'),
-                                ),
-                              if (!p.own) _tool('Signaler', Icons.flag_outlined, () => _reportPost(p)),
-                              if (p.canEdit && p.content != null) _tool('Modifier', Icons.edit_outlined, () => _postAction(p, 'edit')),
-                              if (p.canDelete) _tool('Supprimer', Icons.delete_outline, () => _postAction(p, 'delete'), danger: true),
-                            ],
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            SiteHtml(p.html),
+                            if (p.edited) Text('modifié', style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
+                            const SizedBox(height: 6),
+                            // Réactions, comme sous chaque message du site.
+                            p.own
+                                ? Text(
+                                    '${p.reactions.values.fold<int>(0, (a, r) => a + r.count)} réaction(s)',
+                                    style: TextStyle(fontSize: 12, color: VeldraColors.textMuted),
+                                  )
+                                : Wrap(
+                                    spacing: 6,
+                                    children: [
+                                      for (final e in _reactionLabels.entries)
+                                        FilterChip(
+                                          visualDensity: VisualDensity.compact,
+                                          avatar: Icon(_reactionIcons[e.key], size: 16),
+                                          label: Text('${e.value} ${p.reactions[e.key]?.count ?? 0}'),
+                                          selected: p.reactions[e.key]?.mine ?? false,
+                                          onSelected: t.canReply ? (_) => _react(p, e.key) : null,
+                                        ),
+                                    ],
+                                  ),
+                            // Outils du message, visibles comme sur le site.
+                            Wrap(
+                              spacing: 0,
+                              children: [
+                                if (t.canReply && !p.own) _tool('Répondre', Icons.reply, () => _replyTo(p)),
+                                if (t.canReply) _tool('Citer', Icons.format_quote, () => _postAction(p, 'quote')),
+                                if (!p.first && t.canMarkSolution)
+                                  _tool(
+                                    p.solution ? 'Retirer la solution' : 'Marquer comme solution',
+                                    Icons.check_circle_outline,
+                                    () => _postAction(p, 'solution'),
+                                  ),
+                                if (!p.own) _tool('Signaler', Icons.flag_outlined, () => _reportPost(p)),
+                                if (p.canEdit && p.content != null) _tool('Modifier', Icons.edit_outlined, () => _postAction(p, 'edit')),
+                                if (p.canDelete) _tool('Supprimer', Icons.delete_outline, () => _postAction(p, 'delete'), danger: true),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                if (t.posts.pages > 1)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        onPressed: t.posts.page > 1 ? () => _load(page: t.posts.page - 1) : null,
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      Text('Page ${t.posts.page} / ${t.posts.pages}'),
-                      IconButton(
-                        onPressed: t.posts.page < t.posts.pages ? () => _load(page: t.posts.page + 1) : null,
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
-                  ),
-                if (t.locked)
-                  Padding(
-                    padding: EdgeInsets.all(12),
-                    child: Text(
-                      'Ce sujet est verrouillé.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: VeldraColors.textMuted),
+                  if (t.posts.pages > 1)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          onPressed: t.posts.page > 1 ? () => _load(page: t.posts.page - 1) : null,
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                        Text('Page ${t.posts.page} / ${t.posts.pages}'),
+                        IconButton(
+                          onPressed: t.posts.page < t.posts.pages ? () => _load(page: t.posts.page + 1) : null,
+                          icon: const Icon(Icons.chevron_right),
+                        ),
+                      ],
                     ),
-                  ),
-              ],
-            ),
+                  if (t.locked)
+                    Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text(
+                        'Ce sujet est verrouillé.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: VeldraColors.textMuted),
+                      ),
+                    ),
+                ],
+              ),
+      ),
       bottomNavigationBar: t != null && t.canReply ? ReplyBar(key: _replyKey, hint: 'Votre réponse…', onSend: _reply) : null,
     );
   }
@@ -523,32 +530,34 @@ class _NewTopicScreenState extends State<NewTopicScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Nouveau sujet · ${widget.forum.name}', overflow: TextOverflow.ellipsis)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            controller: _title,
-            maxLength: 120,
-            decoration: const InputDecoration(labelText: 'Titre'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _content,
-            minLines: 8,
-            maxLines: 20,
-            decoration: const InputDecoration(
-              labelText: 'Message',
-              helperText: 'Markdown accepté, comme sur le site.',
-              alignLabelWithHint: true,
+      body: ReadableWidth(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextField(
+              controller: _title,
+              maxLength: 120,
+              decoration: const InputDecoration(labelText: 'Titre'),
             ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _busy ? null : _publish,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            child: const Text('Publier'),
-          ),
-        ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _content,
+              minLines: 8,
+              maxLines: 20,
+              decoration: const InputDecoration(
+                labelText: 'Message',
+                helperText: 'Markdown accepté, comme sur le site.',
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _busy ? null : _publish,
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              child: const Text('Publier'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -580,6 +589,7 @@ class _ForumSearchScreenState extends State<ForumSearchScreen> {
       body: _query.length < 2
           ? const EmptyState(icon: Icons.search, text: 'Tapez au moins deux lettres.')
           : PagedList<TopicSummary>(
+              columnWidth: double.infinity,
               key: ValueKey(_query),
               load: (page) => api.searchForum(_query, page: page),
               emptyIcon: Icons.search_off,

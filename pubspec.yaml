@@ -3,7 +3,7 @@ description: "Application mobile Veldra"
 publish_to: 'none'
 
 # Le nombre après « + » doit augmenter à chaque version publiée.
-version: 0.7.0+9
+version: 0.8.0+10
 
 environment:
   sdk: ^3.14.0

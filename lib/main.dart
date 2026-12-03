@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,17 +8,37 @@ import 'api/api_client.dart';
 import 'api/chat_api.dart';
 import 'api/content_api.dart';
 import 'api/games_api.dart';
+import 'api/rewards_api.dart';
 import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
 import 'state/appearance_state.dart';
 import 'state/session_state.dart';
+import 'support/app_log.dart';
 import 'theme.dart';
 import 'update/update_service.dart';
 
+/// Messagerie globale : les succès s'annoncent quel que soit l'écran.
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final client = ApiClient();
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) {
+    AppLog.add(details.exception, details.stack);
+    previous?.call(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    AppLog.add(error, stack);
+    return false;
+  };
+  final client = ApiClient()
+    ..onAchievements = (names) {
+      for (final n in names) {
+        messengerKey.currentState?.showSnackBar(SnackBar(content: Text('🏆 Succès débloqué : $n'), behavior: SnackBarBehavior.floating));
+      }
+    };
+  await client.warmCache();
   final session = SessionState(client)..restore();
   final appearance = await AppearanceState.load();
 
@@ -27,6 +49,7 @@ Future<void> main() async {
         Provider(create: (_) => ChatApi(client)),
         Provider(create: (_) => ContentApi(client)),
         Provider(create: (_) => GamesApi(client)),
+        Provider(create: (_) => RewardsApi(client)),
         Provider(create: (_) => AdminApi(client)),
         Provider(create: (_) => UpdateService()),
         ChangeNotifierProvider.value(value: session),
@@ -77,6 +100,7 @@ class _VeldraAppState extends State<VeldraApp> {
     return MaterialApp(
       title: 'Veldra',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: messengerKey,
       theme: theme,
       builder: (context, child) {
         final mq = MediaQuery.of(context);

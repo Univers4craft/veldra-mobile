@@ -6,6 +6,7 @@ import '../../api/games_api.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/format.dart';
+import '../wheel_screen.dart';
 import 'game_sheet.dart';
 import 'game_visuals.dart';
 import 'mines_screen.dart';
@@ -28,6 +29,8 @@ class _GamesScreenState extends State<GamesScreen> {
   @override
   void initState() {
     super.initState();
+    _catalog = context.read<GamesApi>().cachedCatalog();
+    _balance = _catalog?.balance ?? 0;
     _load();
   }
 
@@ -95,6 +98,20 @@ class _GamesScreenState extends State<GamesScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _BalanceCard(balance: _balance),
+                const SizedBox(height: 10),
+                Card(
+                  color: VeldraColors.accent.withValues(alpha: 0.12),
+                  child: ListTile(
+                    leading: const Text('🎡', style: TextStyle(fontSize: 28)),
+                    title: const Text('Roue du jour', style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: const Text('Un tour gratuit par jour : points, upload ou freeleech 24 h.'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WheelScreen()));
+                      _load();
+                    },
+                  ),
+                ),
                 if (c.bonusPerGame.isNotEmpty) ...[const SizedBox(height: 10), _BonusBanner(games: c.bonusPerGame.length)],
                 if (c.activeMines != null)
                   _ResumeTile(label: 'Partie de Mines en cours', emoji: '💣', onTap: () => _resume('mines', c.activeMines!)),

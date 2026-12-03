@@ -5,6 +5,7 @@ import '../api/api_exception.dart';
 import '../api/models.dart';
 import '../state/session_state.dart';
 import '../theme.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/format.dart';
 import 'app_settings_screen.dart';
 
@@ -72,50 +73,52 @@ class _AccountScreenState extends State<AccountScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mon compte')),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (user != null) _ProfileCard(user: user),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(_error!, style: const TextStyle(color: VeldraColors.danger)),
-              ),
-            const SizedBox(height: 20),
-            Text('Appareils connectés', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            if (_sessions == null && _error == null) const Center(child: CircularProgressIndicator()),
-            for (final s in _sessions ?? const <MobileSession>[])
+      body: ReadableWidth(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (user != null) _ProfileCard(user: user),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(_error!, style: const TextStyle(color: VeldraColors.danger)),
+                ),
+              const SizedBox(height: 20),
+              Text('Appareils connectés', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              if (_sessions == null && _error == null) const Center(child: CircularProgressIndicator()),
+              for (final s in _sessions ?? const <MobileSession>[])
+                Card(
+                  child: ListTile(
+                    leading: Icon(s.current ? Icons.smartphone : Icons.devices_other),
+                    title: Text(s.device + (s.current ? ' (cet appareil)' : '')),
+                    subtitle: Text('Connecté le ${shortDate(s.createdAt)} · expire le ${shortDate(s.expiresAt)}'),
+                    trailing: s.current
+                        ? null
+                        : IconButton(tooltip: 'Déconnecter cet appareil', icon: const Icon(Icons.logout), onPressed: () => _revoke(s)),
+                  ),
+                ),
+              const SizedBox(height: 20),
               Card(
                 child: ListTile(
-                  leading: Icon(s.current ? Icons.smartphone : Icons.devices_other),
-                  title: Text(s.device + (s.current ? ' (cet appareil)' : '')),
-                  subtitle: Text('Connecté le ${shortDate(s.createdAt)} · expire le ${shortDate(s.expiresAt)}'),
-                  trailing: s.current
-                      ? null
-                      : IconButton(tooltip: 'Déconnecter cet appareil', icon: const Icon(Icons.logout), onPressed: () => _revoke(s)),
+                  leading: const Icon(Icons.settings_outlined),
+                  title: const Text('Paramètres de l’application'),
+                  subtitle: const Text('Notifications, empreinte, identifiants, mises à jour'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AppSettingsScreen())),
                 ),
               ),
-            const SizedBox(height: 20),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.settings_outlined),
-                title: const Text('Paramètres de l’application'),
-                subtitle: const Text('Notifications, empreinte, identifiants, mises à jour'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AppSettingsScreen())),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _logout,
+                icon: const Icon(Icons.logout),
+                label: const Text('Se déconnecter'),
+                style: OutlinedButton.styleFrom(foregroundColor: VeldraColors.danger, minimumSize: const Size.fromHeight(48)),
               ),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _logout,
-              icon: const Icon(Icons.logout),
-              label: const Text('Se déconnecter'),
-              style: OutlinedButton.styleFrom(foregroundColor: VeldraColors.danger, minimumSize: const Size.fromHeight(48)),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

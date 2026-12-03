@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../support/disk_cache.dart';
 import 'api_exception.dart';
 
 /// Client HTTP de l'API mobile.
@@ -23,6 +25,9 @@ class ApiClient {
   /// Appelé quand le site déclare la session expirée.
   void Function()? onSessionExpired;
 
+  /// Appelé quand une réponse annonce des succès tout juste obtenus.
+  void Function(List<String> names)? onAchievements;
+
   static const Duration _timeout = Duration(seconds: 20);
 
   /// Adresse complète d'une route de l'API.
@@ -31,10 +36,55 @@ class ApiClient {
   /// En-têtes d'authentification, pour les images chargées hors du client.
   Map<String, String> get authHeaders => {if (token != null) 'Authorization': 'Bearer $token'};
 
-  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) {
+  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) async {
     final uri = Uri.parse(_base + path).replace(queryParameters: query);
-    return _send(() => _http.get(uri, headers: _headers()));
+    final data = await _send(() => _http.get(uri, headers: _headers()));
+    if (cacheable(path)) {
+      unawaited(DiskCache.json.write(_cacheKey(path, query), Uint8List.fromList(utf8.encode(jsonEncode(data)))));
+    }
+    return data;
   }
+
+  /// Listes qui s'affichent tout de suite à l'ouverture, depuis la dernière
+  /// réponse connue. Ni les messages privés ni l'administration n'y entrent.
+  static bool cacheable(String path) => const [
+    '/accueil',
+    '/torrents',
+    '/categories',
+    '/forum',
+    '/chat/salons',
+    '/jeux',
+    '/favoris',
+    '/roue',
+    '/succes',
+  ].any((p) => path == p || (p == '/forum' && path.startsWith('/forum/') && !path.contains('/sujets/')));
+
+  String _cacheKey(String path, Map<String, String>? query) {
+    final q = (query?.entries.toList() ?? [])..sort((a, b) => a.key.compareTo(b.key));
+    return '$path?${q.map((e) => '${e.key}=${e.value}').join('&')}';
+  }
+
+  /// Dernière réponse connue d'une liste, sans réseau (null si aucune).
+  Map<String, dynamic>? peek(String path, {Map<String, String>? query}) {
+    final bytes = DiskCache.json.peek(_cacheKey(path, query));
+    if (bytes == null) return null;
+    try {
+      final data = jsonDecode(utf8.decode(bytes));
+      return data is Map<String, dynamic> ? data : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Charge en mémoire les listes de l'accueil et des onglets, au démarrage.
+  Future<void> warmCache() => DiskCache.json.warm([
+    _cacheKey('/accueil', null),
+    _cacheKey('/forum', null),
+    _cacheKey('/chat/salons', null),
+    _cacheKey('/categories', null),
+    _cacheKey('/jeux', null),
+    _cacheKey('/torrents', {'page': '1', 'tri': 'recent'}),
+  ]);
 
   /// Fichier binaire (le `.torrent`), avec le nom proposé par le site.
   Future<({List<int> bytes, String filename})> download(String path) async {
@@ -94,6 +144,10 @@ class ApiClient {
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
+      final won = data['achievements'];
+      if (won is List && won.isNotEmpty && won.first is String) {
+        onAchievements?.call([for (final n in won) n.toString()]);
+      }
       return data;
     }
 

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'cached_image.dart';
+
 import '../api/content_api.dart';
 import '../api/content_models.dart';
 import '../screens/torrent_screen.dart';
@@ -42,11 +44,11 @@ class TorrentTile extends StatelessWidget {
                           color: VeldraColors.surfaceRaised,
                           child: Icon(Icons.movie_outlined, color: VeldraColors.textMuted),
                         )
-                      : Image.network(
-                          api.screenshotUrl(t.preview!),
+                      : CachedImage(
+                          url: api.screenshotUrl(t.preview!),
                           headers: api.client.authHeaders,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(color: VeldraColors.surfaceRaised),
+                          error: Container(color: VeldraColors.surfaceRaised),
                         ),
                 ),
               ),

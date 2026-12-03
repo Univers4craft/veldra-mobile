@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import '../theme.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
 import '../widgets/format.dart';
 
@@ -68,53 +69,55 @@ class _HitAndRunScreenState extends State<HitAndRunScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Suivi du seed')),
-      body: d == null
-          ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(
-                    'Chaque téléchargement doit être partagé ${d['required_hours']} h dans les ${d['grace_days']} jours. '
-                    'Au-delà, c’est un Hit & Run.',
-                    style: TextStyle(color: VeldraColors.textMuted),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      Pill('En cours : ${stats['pending'] ?? 0}', color: VeldraColors.gold),
-                      Pill('Validés : ${stats['cleared'] ?? 0}', color: VeldraColors.success),
-                      Pill('Infractions : ${stats['expired'] ?? 0}', color: VeldraColors.danger),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'all', label: Text('Tout')),
-                      ButtonSegment(value: 'infractions', label: Text('Infractions')),
-                    ],
-                    selected: {_scope},
-                    onSelectionChanged: (s) {
-                      setState(() {
-                        _scope = s.first;
-                        _data = null;
-                      });
-                      _load();
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  if (items.isEmpty)
-                    const SizedBox(
-                      height: 240,
-                      child: EmptyState(icon: Icons.verified_outlined, text: 'Rien à signaler : aucun Hit & Run.'),
+      body: ReadableWidth(
+        child: d == null
+            ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      'Chaque téléchargement doit être partagé ${d['required_hours']} h dans les ${d['grace_days']} jours. '
+                      'Au-delà, c’est un Hit & Run.',
+                      style: TextStyle(color: VeldraColors.textMuted),
                     ),
-                  for (final h in items) _item(h),
-                ],
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Pill('En cours : ${stats['pending'] ?? 0}', color: VeldraColors.gold),
+                        Pill('Validés : ${stats['cleared'] ?? 0}', color: VeldraColors.success),
+                        Pill('Infractions : ${stats['expired'] ?? 0}', color: VeldraColors.danger),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'all', label: Text('Tout')),
+                        ButtonSegment(value: 'infractions', label: Text('Infractions')),
+                      ],
+                      selected: {_scope},
+                      onSelectionChanged: (s) {
+                        setState(() {
+                          _scope = s.first;
+                          _data = null;
+                        });
+                        _load();
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    if (items.isEmpty)
+                      const SizedBox(
+                        height: 240,
+                        child: EmptyState(icon: Icons.verified_outlined, text: 'Rien à signaler : aucun Hit & Run.'),
+                      ),
+                    for (final h in items) _item(h),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 

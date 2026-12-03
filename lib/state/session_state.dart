@@ -7,6 +7,7 @@ import '../api/api_client.dart';
 import '../api/models.dart';
 import '../notifications/notification_checker.dart';
 import '../notifications/notification_prefs.dart';
+import '../support/disk_cache.dart';
 import 'credential_store.dart';
 
 /// État de connexion de l'application.
@@ -162,6 +163,9 @@ class SessionState extends ChangeNotifier {
     try {
       await NotificationChecker.cancel();
       await (await NotificationPrefs.load()).resetMarks();
+      // Les listes et images en cache appartiennent au compte qui part.
+      await DiskCache.json.clear();
+      await DiskCache.images.clear();
     } catch (_) {
       // Sans incidence sur la déconnexion.
     }

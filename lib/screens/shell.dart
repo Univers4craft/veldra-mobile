@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/session_state.dart';
 import '../update/update_dialog.dart';
+import '../widgets/adaptive.dart';
 
 import '../notifications/notification_checker.dart';
 import 'chat_screen.dart';
@@ -116,27 +117,53 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _ => MenuScreen(unreadMessages: _unreadMessages, unreadNotifications: _unreadNotifications),
   };
 
+  void _select(int i) {
+    setState(() {
+      _index = i;
+      _visited.add(i);
+    });
+    if (i == 4) _refreshBadges();
+  }
+
   @override
   Widget build(BuildContext context) {
     final destinations = _destinations;
+    // Un onglet n'est construit qu'à sa première visite : inutile de
+    // charger le forum ou le menu au démarrage.
+    final pages = IndexedStack(
+      index: _index,
+      children: [for (var i = 0; i < destinations.length; i++) _visited.contains(i) ? _page(i) : const SizedBox.shrink()],
+    );
+
+    // Tablette, pliant ouvert, écran large : rail sur le côté. Le passage de
+    // l'un à l'autre se fait à chaud, l'onglet ouvert et son état restent.
+    if (Adaptive.isMedium(context)) {
+      final extended = MediaQuery.sizeOf(context).width >= 1200;
+      return Scaffold(
+        body: Row(
+          children: [
+            SafeArea(
+              right: false,
+              child: NavigationRail(
+                selectedIndex: _index,
+                extended: extended,
+                labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                onDestinationSelected: _select,
+                destinations: [
+                  for (final d in destinations) NavigationRailDestination(icon: d.icon, selectedIcon: d.selectedIcon, label: Text(d.label)),
+                ],
+              ),
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: pages),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
-      // Un onglet n'est construit qu'à sa première visite : inutile de
-      // charger le forum ou le menu au démarrage.
-      body: IndexedStack(
-        index: _index,
-        children: [for (var i = 0; i < destinations.length; i++) _visited.contains(i) ? _page(i) : const SizedBox.shrink()],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        destinations: destinations,
-        onDestinationSelected: (i) {
-          setState(() {
-            _index = i;
-            _visited.add(i);
-          });
-          if (i == 4) _refreshBadges();
-        },
-      ),
+      body: pages,
+      bottomNavigationBar: NavigationBar(selectedIndex: _index, destinations: destinations, onDestinationSelected: _select),
     );
   }
 }
