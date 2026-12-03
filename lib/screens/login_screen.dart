@@ -81,13 +81,17 @@ class _LoginScreenState extends State<LoginScreen> {
       _busy = true;
       _error = null;
     });
+    final session = context.read<SessionState>();
+    // Ajout d'un compte : les préférences et les identifiants enregistrés
+    // restent ceux du premier compte.
+    final adding = session.addingAccount;
     try {
-      await context.read<SessionState>().login(
+      await session.login(
         _username.text,
         _password.text,
         _code.text,
-        remember: _remember,
-        saveCredentials: _saveCredentials,
+        remember: adding ? null : _remember,
+        saveCredentials: adding ? null : _saveCredentials,
       );
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -101,8 +105,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final notice = context.watch<SessionState>().notice;
-    final message = _error ?? notice;
+    final session = context.watch<SessionState>();
+    final adding = session.addingAccount;
+    final message = _error ?? session.notice;
 
     return Scaffold(
       body: SafeArea(
@@ -126,7 +131,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Connectez-vous avec vos identifiants du site.',
+                        adding
+                            ? 'Connectez un autre compte : vous pourrez ensuite passer de l’un à l’autre.'
+                            : 'Connectez-vous avec vos identifiants du site.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: VeldraColors.textMuted),
                       ),
@@ -172,22 +179,24 @@ class _LoginScreenState extends State<LoginScreen> {
                         validator: (v) => (v ?? '').trim().isEmpty ? 'Renseignez votre code secret.' : null,
                       ),
                       const SizedBox(height: 6),
-                      CheckboxListTile(
-                        value: _remember,
-                        onChanged: (v) => setState(() => _remember = v ?? true),
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        title: const Text('Se souvenir de moi'),
-                        subtitle: const Text('Rester connecté après la fermeture de l’application.'),
-                      ),
-                      CheckboxListTile(
-                        value: _saveCredentials,
-                        onChanged: (v) => setState(() => _saveCredentials = v ?? false),
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        title: const Text('Enregistrer mes identifiants'),
-                        subtitle: const Text('Pseudo, mot de passe et code, chiffrés sur ce téléphone.'),
-                      ),
+                      if (!adding) ...[
+                        CheckboxListTile(
+                          value: _remember,
+                          onChanged: (v) => setState(() => _remember = v ?? true),
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: const Text('Se souvenir de moi'),
+                          subtitle: const Text('Rester connecté après la fermeture de l’application.'),
+                        ),
+                        CheckboxListTile(
+                          value: _saveCredentials,
+                          onChanged: (v) => setState(() => _saveCredentials = v ?? false),
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: const Text('Enregistrer mes identifiants'),
+                          subtitle: const Text('Pseudo, mot de passe et code, chiffrés sur ce téléphone.'),
+                        ),
+                      ],
                       if (message != null) ...[
                         const SizedBox(height: 16),
                         Container(
@@ -206,7 +215,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                         child: _busy
                             ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                            : const Text('Se connecter', style: TextStyle(fontSize: 16)),
+                            : Text(adding ? 'Ajouter ce compte' : 'Se connecter', style: const TextStyle(fontSize: 16)),
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
@@ -217,7 +226,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         label: const Text('Scanner mon QR code'),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                       ),
-                      if (_biometricLogin) ...[
+                      if (adding) ...[
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: _busy ? null : () => context.read<SessionState>().cancelAddAccount(),
+                          child: const Text('Annuler et revenir au compte précédent'),
+                        ),
+                      ],
+                      if (_biometricLogin && !adding) ...[
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
                           onPressed: _busy ? null : _loginWithBiometric,
