@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../notifications/notification_checker.dart';
 import '../api/api_exception.dart';
 import '../api/content_api.dart';
 import '../api/content_models.dart';
@@ -195,6 +196,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
   @override
   void initState() {
     super.initState();
+    NotificationChecker.dismissFor('/messages/${widget.id}');
     _load();
   }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../notifications/notification_checker.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/format.dart';
@@ -14,7 +15,10 @@ class AdminTorrentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AdminPage(
       title: 'Torrents à valider',
-      load: (api) => api.get('/torrents'),
+      load: (api) {
+        NotificationChecker.dismissFor('/moderation/torrents');
+        return api.get('/torrents');
+      },
       builder: (context, data, a) {
         final items = listOf(data['items']);
         final seeds = Map<String, dynamic>.from((data['seeds'] as Map?) ?? const {});
@@ -97,7 +101,10 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     return AdminPage(
       key: ValueKey(_status),
       title: 'Signalements',
-      load: (api) => api.get('/signalements', query: {'statut': _status}),
+      load: (api) {
+        NotificationChecker.dismissFor('/moderation/signalements');
+        return api.get('/signalements', query: {'statut': _status});
+      },
       builder: (context, data, a) {
         final queue = Map<String, dynamic>.from(data['queue'] as Map);
         final reasons = Map<String, dynamic>.from((data['reasons'] as Map?) ?? const {});

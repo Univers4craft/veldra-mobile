@@ -48,6 +48,24 @@ class NotificationChecker {
     _initialized = true;
   }
 
+  /// Retire du téléphone les notifications de ce qu'on vient d'ouvrir
+  /// (une conversation, un sujet, la file de validation…). Le site, lui,
+  /// les a déjà marquées lues.
+  static Future<void> dismissFor(String link) async {
+    if (kIsWeb) return;
+    try {
+      await _init();
+      for (final n in await _plugin.getActiveNotifications()) {
+        final path = (n.payload ?? '').split('#').first.split('?').first;
+        if (n.id != null && path.isNotEmpty && (path == link || path.startsWith('$link/'))) {
+          await _plugin.cancel(id: n.id!, tag: n.tag);
+        }
+      }
+    } catch (_) {
+      // Sans incidence : la notification restera simplement affichée.
+    }
+  }
+
   /// Au démarrage : si l'application a été ouverte en touchant une
   /// notification, son écran s'ouvrira dès que l'accueil sera prêt.
   static Future<void> handleLaunch() async {

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../notifications/notification_checker.dart';
 import '../widgets/cached_image.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +35,7 @@ class _TorrentScreenState extends State<TorrentScreen> {
   @override
   void initState() {
     super.initState();
+    NotificationChecker.dismissFor('/torrents/${widget.id}');
     _load();
   }
 

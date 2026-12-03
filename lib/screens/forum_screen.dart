@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../notifications/notification_checker.dart';
 import '../api/api_exception.dart';
 import '../api/content_api.dart';
 import '../api/content_models.dart';
@@ -204,6 +205,7 @@ class _TopicScreenState extends State<TopicScreen> {
   @override
   void initState() {
     super.initState();
+    NotificationChecker.dismissFor('/forum/sujets/${widget.id}');
     _load(page: 1);
   }
 
