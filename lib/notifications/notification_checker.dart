@@ -66,6 +66,31 @@ class NotificationChecker {
     return false;
   }
 
+  /// Le système autorise-t-il les notifications de l'application ?
+  static Future<bool> permissionGranted() async {
+    if (kIsWeb) return false;
+    await _init();
+    if (Platform.isAndroid) {
+      return await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.areNotificationsEnabled() ??
+          false;
+    }
+    if (Platform.isIOS) {
+      final p = await _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.checkPermissions();
+      return p?.isEnabled ?? false;
+    }
+    return false;
+  }
+
+  /// Aligne le réglage sur l'autorisation du système : sans elle, les
+  /// notifications sont affichées comme désactivées (rien ne partirait).
+  static Future<void> syncWithSystem() async {
+    final prefs = await NotificationPrefs.load();
+    if (prefs.enabled && !await permissionGranted()) {
+      await prefs.setEnabled(false);
+      await schedule();
+    }
+  }
+
   /// (Re)programme la vérification périodique selon les réglages.
   static Future<void> schedule() async {
     if (kIsWeb || !Platform.isAndroid) return;

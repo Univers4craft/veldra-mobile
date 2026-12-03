@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +20,7 @@ class MessagesScreen extends StatefulWidget {
 class _MessagesScreenState extends State<MessagesScreen> {
   ({List<Conversation> direct, List<Conversation> group, int unread})? _inbox;
   String? _error;
+  bool _archives = false;
 
   @override
   void initState() {
@@ -28,7 +30,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
   Future<void> _load() async {
     try {
-      final inbox = await context.read<ContentApi>().inbox();
+      final inbox = await context.read<ContentApi>().inbox(archived: _archives);
       if (mounted) {
         setState(() {
           _inbox = inbox;
@@ -105,7 +107,25 @@ class _MessagesScreenState extends State<MessagesScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Messages'),
+          title: Text(_archives ? 'Archives' : 'Messages'),
+          actions: [
+            IconButton(
+              tooltip: 'Rechercher',
+              icon: const Icon(Icons.search),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MessageSearchScreen())),
+            ),
+            IconButton(
+              tooltip: _archives ? 'Boîte de réception' : 'Archives',
+              icon: Icon(_archives ? Icons.inbox_outlined : Icons.archive_outlined),
+              onPressed: () {
+                setState(() {
+                  _archives = !_archives;
+                  _inbox = null;
+                });
+                _load();
+              },
+            ),
+          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Privés'),
@@ -171,7 +191,25 @@ class _ConversationScreenState extends State<ConversationScreen> {
   Widget build(BuildContext context) {
     final t = _thread;
     return Scaffold(
-      appBar: AppBar(title: Text(t?.title ?? widget.title, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(t?.title ?? widget.title, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (t != null)
+            PopupMenuButton<String>(
+              tooltip: 'Conversation',
+              onSelected: _conversationAction,
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'epingler', child: Text('Épingler')),
+                const PopupMenuItem(value: 'desepingler', child: Text('Désépingler')),
+                const PopupMenuItem(value: 'non-lu', child: Text('Marquer comme non lu')),
+                PopupMenuItem(value: t.archived ? 'desarchiver' : 'archiver', child: Text(t.archived ? 'Désarchiver' : 'Archiver')),
+                if (t.group) const PopupMenuItem(value: 'membres', child: Text('Membres du groupe')),
+                if (t.group && t.owner) const PopupMenuItem(value: 'renommer', child: Text('Renommer le groupe')),
+                if (t.group) const PopupMenuItem(value: 'quitter', child: Text('Quitter le groupe')),
+              ],
+            ),
+        ],
+      ),
       body: t == null
           ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
           : ListView(
@@ -190,9 +228,134 @@ class _ConversationScreenState extends State<ConversationScreen> {
                   ),
               ],
             ),
-      bottomNavigationBar: t == null ? null : ReplyBar(hint: 'Votre réponse…', onSend: _reply),
+      bottomNavigationBar: t == null ? null : ReplyBar(key: _replyKey, hint: 'Votre réponse…', onSend: _reply),
     );
   }
+
+  ContentApi get _api => context.read<ContentApi>();
+
+  Future<void> _run(Future<void> Function() action, {String? done, bool close = false}) async {
+    try {
+      await action();
+      if (!mounted) return;
+      if (done != null) toast(context, done);
+      if (close) {
+        Navigator.of(context).pop();
+      } else {
+        await _load();
+      }
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    }
+  }
+
+  Future<void> _conversationAction(String action) async {
+    final t = _thread;
+    if (t == null) return;
+    switch (action) {
+      case 'epingler':
+        await _run(() => _api.conversationAction(t.id, 'epingler'), done: 'Conversation épinglée.');
+      case 'desepingler':
+        await _run(() => _api.conversationAction(t.id, 'epingler', {'etat': 'off'}), done: 'Conversation désépinglée.');
+      case 'non-lu':
+        await _run(() => _api.conversationAction(t.id, 'non-lu'), done: 'Marquée comme non lue.', close: true);
+      case 'archiver' || 'desarchiver':
+        await _run(() => _api.conversationAction(t.id, action), done: action == 'archiver' ? 'Archivée.' : 'Désarchivée.', close: true);
+      case 'quitter':
+        if (await confirmAction(context, title: 'Quitter ce groupe ?', action: 'Quitter')) {
+          await _run(() => _api.conversationAction(t.id, 'quitter'), done: 'Vous avez quitté le groupe.', close: true);
+        }
+      case 'renommer':
+        final name = await promptText(context, title: 'Nom du groupe', initial: t.title, action: 'Renommer', maxLines: 1);
+        if (name != null) await _run(() => _api.conversationAction(t.id, 'renommer', {'subject': name}));
+      case 'membres':
+        await _members(t);
+    }
+  }
+
+  Future<void> _members(MessageThread t) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final p in t.participants)
+              ListTile(
+                leading: Icon(p.owner ? Icons.star : Icons.person_outline),
+                title: Text(p.username),
+                subtitle: p.owner ? const Text('Propriétaire') : null,
+                trailing: t.owner && !p.owner
+                    ? PopupMenuButton<String>(
+                        onSelected: (a) {
+                          Navigator.pop(sheet);
+                          _run(
+                            () => _api.conversationAction(t.id, a, {'user_id': p.id}),
+                            done: a == 'retirer' ? '${p.username} a été retiré.' : 'Groupe transféré à ${p.username}.',
+                          );
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'retirer', child: Text('Retirer du groupe')),
+                          PopupMenuItem(value: 'transferer', child: Text('Lui confier le groupe')),
+                        ],
+                      )
+                    : null,
+              ),
+            if (t.owner)
+              ListTile(
+                leading: const Icon(Icons.person_add_alt),
+                title: const Text('Ajouter un membre'),
+                onTap: () async {
+                  Navigator.pop(sheet);
+                  final name = await promptText(context, title: 'Pseudo à ajouter', action: 'Ajouter', maxLines: 1);
+                  if (name != null) await _run(() => _api.conversationAction(t.id, 'ajouter', {'username': name}));
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _messageActions(PrivateMessage m) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(leading: const Icon(Icons.copy), title: const Text('Copier'), onTap: () => Navigator.pop(sheet, 'copy')),
+            ListTile(leading: const Icon(Icons.format_quote), title: const Text('Citer'), onTap: () => Navigator.pop(sheet, 'quote')),
+            if (m.canEdit)
+              ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Modifier'), onTap: () => Navigator.pop(sheet, 'edit')),
+            if (!m.mine)
+              ListTile(
+                leading: const Icon(Icons.flag_outlined),
+                title: const Text('Signaler'),
+                onTap: () => Navigator.pop(sheet, 'report'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'copy':
+        await Clipboard.setData(ClipboardData(text: m.content));
+        if (mounted) toast(context, 'Message copié.');
+      case 'quote':
+        _replyKey.currentState?.insert('> ${m.author} a écrit :\n> ${m.content.replaceAll('\n', '\n> ')}\n\n');
+      case 'edit':
+        final text = await promptText(context, title: 'Modifier le message', initial: m.content, action: 'Enregistrer', maxLines: 10);
+        if (text != null) await _run(() => _api.editPrivateMessage(widget.id, m.id, text), done: 'Message modifié.');
+      case 'report':
+        await reportContent(context, _api.reportReasons, (reason, details) => _api.report('message', m.id, reason, details));
+    }
+  }
+
+  final _replyKey = GlobalKey<ReplyBarState>();
 
   Widget _bubble(PrivateMessage m) {
     if (m.system) {
@@ -203,26 +366,42 @@ class _ConversationScreenState extends State<ConversationScreen> {
     }
     return Align(
       alignment: m.mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: m.mine ? VeldraColors.primary.withValues(alpha: 0.22) : VeldraColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!m.mine)
-              Text(
-                m.author,
-                style: const TextStyle(fontWeight: FontWeight.w600, color: VeldraColors.accent),
+      child: GestureDetector(
+        onLongPress: () => _messageActions(m),
+        child: Container(
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: m.mine ? VeldraColors.primary.withValues(alpha: 0.22) : VeldraColors.surfaceRaised,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!m.mine)
+                Text(
+                  m.author,
+                  style: const TextStyle(fontWeight: FontWeight.w600, color: VeldraColors.accent),
+                ),
+              SiteHtml(m.html),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    [shortDateTime(m.createdAt), if (m.edited) 'modifié', if (m.mine && m.read) 'lu'].join(' · '),
+                    style: TextStyle(fontSize: 11, color: VeldraColors.textMuted),
+                  ),
+                  const SizedBox(width: 6),
+                  InkWell(
+                    onTap: () => _messageActions(m),
+                    child: Icon(Icons.more_horiz, size: 18, color: VeldraColors.textMuted),
+                  ),
+                ],
               ),
-            SiteHtml(m.html),
-            const SizedBox(height: 4),
-            Text(shortDateTime(m.createdAt), style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -300,6 +479,69 @@ class _NewMessageScreenState extends State<NewMessageScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Recherche dans ses messages privés.
+class MessageSearchScreen extends StatefulWidget {
+  const MessageSearchScreen({super.key});
+
+  @override
+  State<MessageSearchScreen> createState() => _MessageSearchScreenState();
+}
+
+class _MessageSearchScreenState extends State<MessageSearchScreen> {
+  List<Map<String, dynamic>>? _items;
+  bool _busy = false;
+
+  Future<void> _search(String q) async {
+    if (q.trim().length < 2) return;
+    setState(() => _busy = true);
+    try {
+      final items = await context.read<ContentApi>().searchMessages(q.trim());
+      if (mounted) setState(() => _items = items);
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items;
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(hintText: 'Rechercher dans mes messages…', isDense: true),
+          onSubmitted: _search,
+        ),
+      ),
+      body: _busy
+          ? const Center(child: CircularProgressIndicator())
+          : items == null
+          ? const EmptyState(icon: Icons.search, text: 'Tapez au moins deux lettres.')
+          : items.isEmpty
+          ? const EmptyState(icon: Icons.search_off, text: 'Aucun message trouvé.')
+          : ListView(
+              children: [
+                for (final m in items)
+                  ListTile(
+                    leading: const Icon(Icons.mail_outline),
+                    title: Text((m['subject'] ?? '').toString().isEmpty ? (m['author'] ?? '').toString() : m['subject'].toString()),
+                    subtitle: Text('${m['author']} · ${m['preview']}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            ConversationScreen(id: (m['conversation_id'] as num).toInt(), title: (m['subject'] ?? '').toString()),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }

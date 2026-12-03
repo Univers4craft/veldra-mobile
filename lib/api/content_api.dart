@@ -151,4 +151,33 @@ class ContentApi {
   Future<void> moveTopic(int id, String forum) => _client.post('/forum/sujets/$id/deplacer', {'forum': forum});
 
   Future<void> deleteTopic(int id) => _client.post('/forum/sujets/$id/supprimer');
+
+  /// Réaction du forum (like, helpful, thanks) ; renvoie l'état et les compteurs.
+  Future<({bool mine, Map<String, int> counts})> reactPost(int topicId, int postId, String reaction) async {
+    final d = await _client.post('/forum/sujets/$topicId/messages/$postId/reaction', {'reaction': reaction});
+    return (
+      mine: d['mine'] == true,
+      counts: {for (final e in ((d['counts'] as Map?) ?? const {}).entries) e.key.toString(): (e.value as num).toInt()},
+    );
+  }
+
+  Future<Map<String, String>> reportReasons() async => {
+    for (final e in (((await _client.get('/signaler'))['reasons'] as Map?) ?? const {}).entries) e.key.toString(): e.value.toString(),
+  };
+
+  Future<String> report(String type, int id, String reason, String details) async =>
+      ((await _client.post('/signaler', {'type': type, 'id': id, 'reason': reason, 'details': details}))['message'] ??
+              'Signalement envoyé.')
+          .toString();
+
+  Future<void> editPrivateMessage(int conversationId, int messageId, String content) =>
+      _client.post('/messages/$conversationId/messages/$messageId/modifier', {'content': content});
+
+  Future<String?> conversationAction(int id, String action, [Map<String, dynamic>? body]) async =>
+      (await _client.post('/messages/$id/$action', body))['message']?.toString();
+
+  Future<List<Map<String, dynamic>>> searchMessages(String q) async => [
+    for (final i in ((await _client.get('/messages/recherche', query: {'q': q}))['items'] as List? ?? const []))
+      Map<String, dynamic>.from(i as Map),
+  ];
 }

@@ -13,9 +13,9 @@ L'application parle uniquement au site, par son API mobile. Elle ne contient auc
 | Thème clair ou sombre, taille du texte | ✅ |
 | Accueil : dernières sorties, exclusivités, messages non lus | ✅ |
 | Torrents : recherche, catégories, fiches, NFO, captures, téléchargement du .torrent, commentaires (réponses, votes), favoris | ✅ |
-| Chat : salons, réactions, mentions, signalements, modération | ✅ |
-| Forum : lecture, réponses, citations, modification, meilleure réponse, suivi, recherche, modération | ✅ |
-| Messagerie privée et groupes | ✅ |
+| Chat : salons, répondre, citer, réactions, mentions, signalements, silence, modération (boutons visibles sous chaque message) | ✅ |
+| Forum : lecture, répondre, citer, réactions (J’aime, Utile, Merci), modification, meilleure réponse, signalement, suivi, recherche, modération | ✅ |
+| Messagerie privée et groupes : recherche, épingler, archiver, non lu, renommer, membres, modifier, citer, signaler | ✅ |
 | Mini-jeux, dont Mines et Tower, avec bonus de chance mobile | ✅ |
 | Notifications sur le téléphone, réglables type par type (dont « tout le forum », exclusif à l'application) | ✅ |
 | Administration pour l'équipe : torrents à valider, signalements, avertissements, membres, chat du staff, annonces, paramètres | ✅ |
@@ -56,7 +56,7 @@ Sur le site, ouvrez **Paramètres → Accès**, section « Se connecter avec mon
 
 ## Notifications
 
-L'application vérifie elle-même ce qui est nouveau sur veldra.cc, en arrière-plan (toutes les 15 minutes au minimum, c'est la limite d'Android) et à chaque ouverture. Aucun service tiers (comme Firebase) ne reçoit vos notifications. Chaque type d'alerte se règle dans Menu → Paramètres.
+L'application vérifie elle-même ce qui est nouveau sur veldra.cc, en arrière-plan (toutes les 15 minutes au minimum, c'est la limite d'Android) et à chaque ouverture. Aucun service tiers (comme Firebase) ne reçoit vos notifications. Chaque type d'alerte se règle dans Menu → Paramètres. Si Android n'autorise pas les notifications de Veldra, elles apparaissent désactivées ; les activer demande l'autorisation au téléphone.
 
 ## Administration
 

@@ -22,7 +22,7 @@ class AppSettingsScreen extends StatefulWidget {
   State<AppSettingsScreen> createState() => _AppSettingsScreenState();
 }
 
-class _AppSettingsScreenState extends State<AppSettingsScreen> {
+class _AppSettingsScreenState extends State<AppSettingsScreen> with WidgetsBindingObserver {
   NotificationPrefs? _prefs;
   bool _remember = true;
   bool _biometric = false;
@@ -34,12 +34,26 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Au retour des réglages du téléphone, l'autorisation a pu changer.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load();
   }
 
   Future<void> _load() async {
     final store = context.read<SessionState>().credentials;
     final update = context.read<UpdateService>();
+    await NotificationChecker.syncWithSystem();
     final prefs = await NotificationPrefs.load();
     final remember = await store.remember();
     final biometric = await store.biometricEnabled();
@@ -59,9 +73,31 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
 
   bool get _background => !kIsWeb && Platform.isAndroid;
 
+  /// Activer demande d'abord l'autorisation au téléphone ; refusée, le
+  /// réglage reste désactivé et l'on explique où l'accorder.
+  Future<bool> _ensurePermission() async {
+    if (await NotificationChecker.permissionGranted()) return true;
+    if (await NotificationChecker.requestPermission() || await NotificationChecker.permissionGranted()) return true;
+    if (mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Notifications bloquées'),
+          content: const Text(
+            'Le téléphone n’autorise pas Veldra à afficher des notifications. '
+            'Ouvrez Réglages → Applications → Veldra → Notifications, autorisez-les, puis réactivez-les ici.',
+          ),
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Compris'))],
+        ),
+      );
+    }
+    return false;
+  }
+
   Future<void> _setEnabled(bool v) async {
-    if (v && !await NotificationChecker.requestPermission() && mounted) {
-      toast(context, 'Autorisez les notifications de Veldra dans les réglages d’Android.');
+    if (v && !await _ensurePermission()) {
+      setState(() {});
+      return;
     }
     await _prefs!.setEnabled(v);
     await NotificationChecker.schedule();
@@ -69,6 +105,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   }
 
   Future<void> _setCategory(String key, bool v) async {
+    if (v && !_prefs!.enabled) {
+      if (!await _ensurePermission()) {
+        setState(() {});
+        return;
+      }
+      await _prefs!.setEnabled(true);
+      await NotificationChecker.schedule();
+    }
     await _prefs!.set(key, v);
     setState(() {});
   }

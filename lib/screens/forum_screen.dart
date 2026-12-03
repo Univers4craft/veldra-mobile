@@ -237,19 +237,37 @@ class _TopicScreenState extends State<TopicScreen> {
     }
   }
 
-  Future<void> _like(ForumPost p) async {
+  static const _reactionLabels = {'like': 'J’aime', 'helpful': 'Utile', 'thanks': 'Merci'};
+  static const _reactionIcons = {'like': Icons.star_outline, 'helpful': Icons.lightbulb_outline, 'thanks': Icons.card_giftcard};
+
+  Widget _tool(String label, IconData icon, VoidCallback onTap, {bool danger = false}) => TextButton.icon(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      foregroundColor: danger ? VeldraColors.danger : VeldraColors.textMuted,
+    ),
+    icon: Icon(icon, size: 16),
+    label: Text(label, style: const TextStyle(fontSize: 12)),
+  );
+
+  Future<void> _react(ForumPost p, String type) async {
     try {
-      final r = await _api.like(widget.id, p.id);
-      if (mounted) {
-        setState(() {
-          p.liked = r.liked;
-          p.likes = r.likes;
-        });
-      }
+      final r = await _api.reactPost(widget.id, p.id, type);
+      if (!mounted) return;
+      setState(() {
+        p.reactions = {
+          for (final k in _reactionLabels.keys) k: (count: r.counts[k] ?? 0, mine: k == type ? r.mine : (p.reactions[k]?.mine ?? false)),
+        };
+      });
     } on ApiException catch (e) {
       if (mounted) toast(context, e.message);
     }
   }
+
+  void _replyTo(ForumPost p) => _replyKey.currentState?.insert('@${p.author} ');
+
+  Future<void> _reportPost(ForumPost p) =>
+      reportContent(context, _api.reportReasons, (reason, details) => _api.report('forum_post', p.id, reason, details));
 
   int get _page => _topic?.posts.page ?? 1;
 
@@ -396,34 +414,42 @@ class _TopicScreenState extends State<TopicScreen> {
                           ),
                           const SizedBox(height: 8),
                           SiteHtml(p.html),
-                          Row(
-                            children: [
-                              if (p.edited) Text('modifié', style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
-                              const Spacer(),
-                              PopupMenuButton<String>(
-                                tooltip: 'Actions',
-                                icon: const Icon(Icons.more_horiz, size: 20),
-                                onSelected: (a) => _postAction(p, a),
-                                itemBuilder: (_) => [
-                                  if (p.canEdit && p.content != null) const PopupMenuItem(value: 'edit', child: Text('Modifier')),
-                                  if (!p.first && t.canReply)
-                                    PopupMenuItem(
-                                      value: 'solution',
-                                      child: Text(p.solution ? 'Retirer la meilleure réponse' : 'Meilleure réponse'),
-                                    ),
-                                  if (p.canDelete) const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
-                                  const PopupMenuItem(value: 'quote', child: Text('Citer')),
-                                ],
-                              ),
-                              TextButton.icon(
-                                onPressed: () => _like(p),
-                                icon: Icon(
-                                  p.liked ? Icons.favorite : Icons.favorite_border,
-                                  size: 18,
-                                  color: p.liked ? VeldraColors.danger : null,
+                          if (p.edited) Text('modifié', style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
+                          const SizedBox(height: 6),
+                          // Réactions, comme sous chaque message du site.
+                          p.own
+                              ? Text(
+                                  '${p.reactions.values.fold<int>(0, (a, r) => a + r.count)} réaction(s)',
+                                  style: TextStyle(fontSize: 12, color: VeldraColors.textMuted),
+                                )
+                              : Wrap(
+                                  spacing: 6,
+                                  children: [
+                                    for (final e in _reactionLabels.entries)
+                                      FilterChip(
+                                        visualDensity: VisualDensity.compact,
+                                        avatar: Icon(_reactionIcons[e.key], size: 16),
+                                        label: Text('${e.value} ${p.reactions[e.key]?.count ?? 0}'),
+                                        selected: p.reactions[e.key]?.mine ?? false,
+                                        onSelected: t.canReply ? (_) => _react(p, e.key) : null,
+                                      ),
+                                  ],
                                 ),
-                                label: Text('${p.likes}'),
-                              ),
+                          // Outils du message, visibles comme sur le site.
+                          Wrap(
+                            spacing: 0,
+                            children: [
+                              if (t.canReply && !p.own) _tool('Répondre', Icons.reply, () => _replyTo(p)),
+                              if (t.canReply) _tool('Citer', Icons.format_quote, () => _postAction(p, 'quote')),
+                              if (!p.first && t.canMarkSolution)
+                                _tool(
+                                  p.solution ? 'Retirer la solution' : 'Marquer comme solution',
+                                  Icons.check_circle_outline,
+                                  () => _postAction(p, 'solution'),
+                                ),
+                              if (!p.own) _tool('Signaler', Icons.flag_outlined, () => _reportPost(p)),
+                              if (p.canEdit && p.content != null) _tool('Modifier', Icons.edit_outlined, () => _postAction(p, 'edit')),
+                              if (p.canDelete) _tool('Supprimer', Icons.delete_outline, () => _postAction(p, 'delete'), danger: true),
                             ],
                           ),
                         ],

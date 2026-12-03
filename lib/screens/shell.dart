@@ -51,6 +51,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Future<void> _startNotifications() async {
     await NotificationChecker.requestPermission();
+    await NotificationChecker.syncWithSystem();
     await NotificationChecker.schedule();
     await _refreshBadges();
   }

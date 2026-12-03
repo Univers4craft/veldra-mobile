@@ -37,8 +37,29 @@ Future<void> main() async {
   );
 }
 
-class VeldraApp extends StatelessWidget {
+class VeldraApp extends StatefulWidget {
   const VeldraApp({super.key});
+
+  @override
+  State<VeldraApp> createState() => _VeldraAppState();
+}
+
+class _VeldraAppState extends State<VeldraApp> {
+  Brightness? _applied;
+
+  /// Les couleurs de VeldraColors ne sont pas des dépendances que Flutter
+  /// suit : au changement de thème, on redessine tout l'arbre, sans le
+  /// reconstruire, pour rester sur l'écran en cours (les paramètres).
+  void _repaintAll() {
+    void mark(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(mark);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) (context as Element).visitChildren(mark);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,13 +70,14 @@ class VeldraApp extends StatelessWidget {
       _ => Brightness.dark,
     };
 
-    // La clé reconstruit toute l'application au changement de thème : les
-    // couleurs de VeldraColors sont relues partout.
+    final theme = buildTheme(brightness);
+    if (_applied != null && _applied != brightness) _repaintAll();
+    _applied = brightness;
+
     return MaterialApp(
-      key: ValueKey(brightness),
       title: 'Veldra',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(brightness),
+      theme: theme,
       builder: (context, child) {
         final mq = MediaQuery.of(context);
         return MediaQuery(

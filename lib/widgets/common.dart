@@ -255,3 +255,64 @@ class FreeleechBanner extends StatelessWidget {
     );
   }
 }
+
+/// Signaler un contenu au staff, avec les motifs du site.
+Future<void> reportContent(
+  BuildContext context,
+  Future<Map<String, String>> Function() reasons,
+  Future<String> Function(String reason, String details) send,
+) async {
+  Map<String, String> list;
+  try {
+    list = await reasons();
+  } catch (_) {
+    list = {'other': 'Autre'};
+  }
+  if (!context.mounted) return;
+  String reason = list.keys.first;
+  final details = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) => AlertDialog(
+        title: const Text('Signaler au staff'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RadioGroup<String>(
+              groupValue: reason,
+              onChanged: (v) => setState(() => reason = v ?? reason),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final e in list.entries)
+                    RadioListTile<String>(contentPadding: EdgeInsets.zero, dense: true, value: e.key, title: Text(e.value)),
+                ],
+              ),
+            ),
+            TextField(
+              controller: details,
+              maxLength: 1000,
+              maxLines: 3,
+              decoration: const InputDecoration(hintText: 'Précisions (facultatif)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Signaler')),
+        ],
+      ),
+    ),
+  );
+  final text = details.text.trim();
+  details.dispose();
+  if (ok != true || !context.mounted) return;
+  String message;
+  try {
+    message = await send(reason, text);
+  } on Exception catch (e) {
+    message = e.toString();
+  }
+  if (context.mounted) toast(context, message);
+}

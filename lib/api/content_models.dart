@@ -123,12 +123,20 @@ class PrivateMessage {
       author = _str(j['author']),
       mine = j['mine'] == true,
       system = j['system'] == true,
+      content = _str(j['content']),
+      canEdit = j['can_edit'] == true,
+      edited = j['edited'] == true,
+      read = j['read'] == true,
       html = _str(j['content_html']),
       createdAt = _str(j['created_at']);
   final int id;
   final String author;
   final bool mine;
   final bool system;
+  final String content;
+  final bool canEdit;
+  final bool edited;
+  final bool read;
   final String html;
   final String createdAt;
 }
@@ -138,10 +146,18 @@ class MessageThread {
     : id = _int(j['id']),
       title = _str(j['title']),
       group = j['group'] == true,
+      owner = j['owner'] == true,
+      archived = j['archived'] == true,
+      participants = [
+        for (final p in _maps(j['participants'])) (id: _int(p['id']), username: _str(p['username']), owner: p['owner'] == true),
+      ],
       messages = Paged.fromJson(j, PrivateMessage.fromJson);
   final int id;
   final String title;
   final bool group;
+  final bool owner;
+  final bool archived;
+  final List<({int id, String username, bool owner})> participants;
   final Paged<PrivateMessage> messages;
 }
 
@@ -207,6 +223,11 @@ class ForumPost {
       likes = _int(j['likes']),
       liked = j['liked'] == true,
       first = j['first'] == true,
+      own = j['own'] == true,
+      reactions = {
+        for (final e in ((j['reactions'] as Map?) ?? const {}).entries)
+          e.key.toString(): (count: _int((e.value as Map)['count']), mine: (e.value as Map)['mine'] == true),
+      },
       solution = j['solution'] == true,
       canEdit = j['can_edit'] == true,
       canDelete = j['can_delete'] == true,
@@ -222,6 +243,8 @@ class ForumPost {
   int likes;
   bool liked;
   final bool first;
+  final bool own;
+  Map<String, ({int count, bool mine})> reactions;
   bool solution;
   final bool canEdit;
   final bool canDelete;
@@ -255,9 +278,11 @@ class ForumTopic {
       locked = j['locked'] == true,
       pinned = j['pinned'] == true,
       subscribed = j['subscribed'] == true,
+      canMarkSolution = j['can_mark_solution'] == true,
       posts = Paged.fromJson(j, ForumPost.fromJson);
   final bool pinned;
   final bool subscribed;
+  final bool canMarkSolution;
   final bool canModerate;
   final List<MoveTarget> moveTargets;
   final int id;

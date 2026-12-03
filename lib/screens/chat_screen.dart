@@ -287,6 +287,76 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Citation : le chat tient sur une ligne, la citation aussi.
+  void _quote(ChatMessage m) {
+    final extrait = m.content.length > 120 ? '${m.content.substring(0, 120)}…' : m.content;
+    _input.text = '« $extrait » @${m.author} ';
+    _input.selection = TextSelection.collapsed(offset: _input.text.length);
+  }
+
+  Future<void> _pickReaction(ChatMessage m) async {
+    final info = _info;
+    if (info == null) return;
+    final emoji = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final e in info.reactions)
+                IconButton(
+                  iconSize: 32,
+                  icon: Text(e, style: const TextStyle(fontSize: 30)),
+                  onPressed: () => Navigator.pop(sheet, e),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (emoji != null) await _react(m, emoji);
+  }
+
+  Future<void> _pickMute(ChatMessage m) async {
+    final info = _info;
+    if (info == null) return;
+    final hours = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final h in info.muteHours)
+              ListTile(
+                leading: const Icon(Icons.volume_off_outlined),
+                title: Text('Silence ${_duration(h)}'),
+                onTap: () => Navigator.pop(sheet, h),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (hours != null) await _mute(m, hours);
+  }
+
+  Future<void> _confirmDelete(ChatMessage m) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Supprimer ce message ?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer')),
+        ],
+      ),
+    );
+    if (ok == true) await _delete(m);
+  }
+
   void _mention(String author) {
     final text = _input.text;
     _input.text = '${text.isEmpty || text.endsWith(' ') ? text : '$text '}@$author ';
@@ -426,6 +496,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         showDate: previous == null || previous.date != m.date,
                         onLongPress: () => _actions(m),
                         onReaction: info != null && info.canPost ? (e) => _react(m, e) : null,
+                        me: info?.me ?? '',
+                        actions: ChatBubbleActions(
+                          onReply: info != null && info.canPost && !m.mine ? () => _mention(m.author) : null,
+                          onQuote: info != null && info.canPost ? () => _quote(m) : null,
+                          onReact: info != null && info.canPost ? () => _pickReaction(m) : null,
+                          onReport: !m.mine ? () => _report(m) : null,
+                          onMute: m.canMute ? () => _pickMute(m) : null,
+                          onUnmute: m.canMute ? () => _unmute(m) : null,
+                          onDelete: m.canDelete ? () => _confirmDelete(m) : null,
+                        ),
                       );
                     },
                   ),
