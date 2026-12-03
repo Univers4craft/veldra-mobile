@@ -73,6 +73,9 @@ jobs:
     needs: verifier
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-latest
+    timeout-minutes: 45
+    # L'IPA est un bonus : son échec ne doit pas bloquer la version Android.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -95,7 +98,7 @@ jobs:
   publier:
     name: Publier la version
     needs: [android, ios]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
