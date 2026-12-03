@@ -7,9 +7,10 @@ import '../state/session_state.dart';
 import '../theme.dart';
 import '../widgets/adaptive.dart';
 import '../widgets/format.dart';
+import 'account_switch_sheet.dart';
 import 'app_settings_screen.dart';
 
-/// Compte : statistiques, appareils connectés, déconnexion.
+/// Compte : statistiques, appareils connectés, changement de compte, déconnexion.
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
 
@@ -67,6 +68,27 @@ class _AccountScreenState extends State<AccountScreen> {
     if (ok == true && mounted) await context.read<SessionState>().logout();
   }
 
+  /// Bouton « Switch » : comptes connectés sur ce téléphone.
+  Future<void> _openSwitch(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final action = await showModalBottomSheet<Future<void> Function(SessionState)>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => const AccountSwitchSheet(),
+    );
+    if (action == null || !mounted) return;
+    final session = this.context.read<SessionState>();
+    final messenger = ScaffoldMessenger.of(this.context);
+    try {
+      // Le compte change sous les écrans ouverts : on revient à l'accueil,
+      // reconstruit pour le nouveau compte.
+      await action(session);
+      navigator.popUntil((route) => route.isFirst);
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<SessionState>().user;
@@ -111,6 +133,13 @@ class _AccountScreenState extends State<AccountScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () => _openSwitch(context),
+                icon: const Icon(Icons.switch_account_outlined),
+                label: const Text('Switch'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              ),
+              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: _logout,
                 icon: const Icon(Icons.logout),

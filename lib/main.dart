@@ -120,7 +120,9 @@ class _VeldraAppState extends State<VeldraApp> {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
           if (!session.loggedIn) return const LoginScreen();
-          return session.locked ? const LockScreen() : const HomeShell();
+          // Une clé par compte : après un « Switch », tout l'accueil repart de
+          // zéro au lieu de garder les écrans chargés pour le compte précédent.
+          return session.locked ? const LockScreen() : HomeShell(key: ValueKey(session.user?.id));
         },
       ),
     );
