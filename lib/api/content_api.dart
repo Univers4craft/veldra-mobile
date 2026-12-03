@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import 'api_client.dart';
 import 'content_models.dart';
 
@@ -6,9 +8,16 @@ class ContentApi {
   ContentApi(this._client);
   final ApiClient _client;
 
+  /// Freeleech global en cours, mis à jour à chaque lecture du catalogue.
+  final freeleechEvent = ValueNotifier<String?>(null);
+
   ApiClient get client => _client;
 
-  Future<HomeData> home() async => HomeData.fromJson(await _client.get('/accueil'));
+  Future<HomeData> home() async {
+    final home = HomeData.fromJson(await _client.get('/accueil'));
+    freeleechEvent.value = home.freeleechEvent;
+    return home;
+  }
 
   Future<Paged<TorrentSummary>> torrents({
     String q = '',
@@ -17,8 +26,8 @@ class ContentApi {
     bool exclusive = false,
     String sort = 'recent',
     String? category,
-  }) async => Paged.fromJson(
-    await _client.get(
+  }) async {
+    final data = await _client.get(
       '/torrents',
       query: {
         if (q.isNotEmpty) 'q': q,
@@ -28,9 +37,10 @@ class ContentApi {
         if (exclusive) 'exclusif': '1',
         'tri': sort,
       },
-    ),
-    TorrentSummary.fromJson,
-  );
+    );
+    freeleechEvent.value = freeleechReason(data);
+    return Paged.fromJson(data, TorrentSummary.fromJson);
+  }
 
   Future<List<Category>> categories() async => [
     for (final c in ((await _client.get('/categories'))['items'] as List? ?? const []))
@@ -51,6 +61,7 @@ class ContentApi {
 
   Future<TorrentDetail> torrent(int id, {int commentPage = 1}) async {
     final data = await _client.get('/torrents/$id', query: {'page': '$commentPage'});
+    freeleechEvent.value = freeleechReason(data);
     return TorrentDetail.fromJson(
       Map<String, dynamic>.from(data['torrent'] as Map),
       canComment: data['can_comment'] == true,

@@ -16,7 +16,8 @@ val keyProperties = Properties().apply {
 
 android {
     namespace = "cc.veldra.veldra_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // 37 : exigé par les notifications locales et androidx.core récents.
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

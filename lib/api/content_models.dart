@@ -272,9 +272,19 @@ class HomeData {
     : latest = [for (final t in _maps(j['latest'])) TorrentSummary.fromJson(t)],
       exclusives = [for (final t in _maps(j['exclusives'])) TorrentSummary.fromJson(t)],
       unreadMessages = _int(j['unread_messages']),
+      freeleechEvent = freeleechReason(j),
       conversations = [for (final c in _maps(j['conversations'])) Conversation.fromJson(c)];
+  final String? freeleechEvent;
   final List<TorrentSummary> latest;
   final List<TorrentSummary> exclusives;
   final int unreadMessages;
   final List<Conversation> conversations;
+}
+
+/// Raison du freeleech global en cours (bandeau du site), ou null.
+String? freeleechReason(Map<String, dynamic> j) {
+  final e = j['freeleech_event'];
+  if (e is! Map) return null;
+  final reason = (e['reason'] ?? '').toString();
+  return reason.isEmpty ? 'Freeleech' : reason;
 }

@@ -190,6 +190,8 @@ class _TorrentScreenState extends State<TorrentScreen> {
           children: [
             if (t.category != null) Pill(t.category!, color: VeldraColors.textMuted),
             if (t.freeleech) const Pill('Freeleech', color: VeldraColors.success),
+            if (!t.freeleech && _api.freeleechEvent.value != null)
+              Pill('Freeleech · ${_api.freeleechEvent.value}', color: VeldraColors.success),
             if (t.exclusive) const Pill('Exclusif', color: VeldraColors.gold),
             for (final l in t.labels) Pill(l),
             for (final tag in t.tags) Pill('#$tag', color: VeldraColors.accent),

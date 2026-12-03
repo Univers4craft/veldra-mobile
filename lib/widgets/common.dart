@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -227,4 +228,30 @@ Future<bool> confirmAction(BuildContext context, {required String title, String 
     ),
   );
   return ok == true;
+}
+
+/// Bandeau du freeleech global, comme sur le site.
+class FreeleechBanner extends StatelessWidget {
+  const FreeleechBanner({super.key, required this.event});
+  final ValueListenable<String?> event;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<String?>(
+      valueListenable: event,
+      builder: (_, reason, _) => reason == null
+          ? const SizedBox.shrink()
+          : Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: VeldraColors.success.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: VeldraColors.success.withValues(alpha: 0.4)),
+              ),
+              child: Text('🎉 $reason : tous les téléchargements sont gratuits.', style: const TextStyle(color: VeldraColors.success)),
+            ),
+    );
+  }
 }

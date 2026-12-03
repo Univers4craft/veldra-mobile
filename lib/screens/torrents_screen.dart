@@ -144,6 +144,7 @@ class _TorrentsScreenState extends State<TorrentsScreen> {
         key: ValueKey('$_query|$_freeleech|$_exclusive|$_sort|${_category?.slug}'),
         load: (page) =>
             api.torrents(q: _query, page: page, freeleech: _freeleech, exclusive: _exclusive, sort: _sort, category: _category?.slug),
+        header: FreeleechBanner(event: api.freeleechEvent),
         itemBuilder: (_, t) => TorrentTile(torrent: t),
         emptyIcon: Icons.search_off,
         emptyText: 'Aucun torrent ne correspond.',

@@ -121,6 +121,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  FreeleechBanner(event: context.read<ContentApi>().freeleechEvent),
                   if (home.conversations.any((c) => c.unread > 0)) ...[
                     const SizedBox(height: 20),
                     Text('Messages non lus', style: Theme.of(context).textTheme.titleMedium),
