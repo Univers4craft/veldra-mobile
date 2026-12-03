@@ -45,7 +45,16 @@ class _ForumScreenState extends State<ForumScreen> {
   Widget build(BuildContext context) {
     final cats = _categories;
     return Scaffold(
-      appBar: AppBar(title: const Text('Forum')),
+      appBar: AppBar(
+        title: const Text('Forum'),
+        actions: [
+          IconButton(
+            tooltip: 'Rechercher',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ForumSearchScreen())),
+          ),
+        ],
+      ),
       body: cats == null
           ? (_error != null ? ErrorState(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
           : RefreshIndicator(
@@ -247,6 +256,87 @@ class _TopicScreenState extends State<TopicScreen> {
     }
   }
 
+  int get _page => _topic?.posts.page ?? 1;
+
+  Future<void> _run(Future<void> Function() action, {String? done, int? page}) async {
+    try {
+      await action();
+      await _load(page: page ?? _page);
+      if (done != null && mounted) toast(context, done);
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    }
+  }
+
+  Future<void> _subscribe() => _run(() => _api.toggleSubscribe(widget.id));
+
+  Future<void> _moderate(String action) async {
+    final t = _topic;
+    if (t == null) return;
+    switch (action) {
+      case 'pin':
+        await _run(() => _api.pinTopic(t.id));
+      case 'lock':
+        await _run(() => _api.lockTopic(t.id));
+      case 'move':
+        final target = await showModalBottomSheet<String>(
+          context: context,
+          showDragHandle: true,
+          builder: (sheet) => SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final m in t.moveTargets)
+                  ListTile(title: Text(m.name), subtitle: Text(m.category), onTap: () => Navigator.pop(sheet, m.slug)),
+              ],
+            ),
+          ),
+        );
+        if (target != null) await _run(() => _api.moveTopic(t.id, target), done: 'Sujet déplacé.');
+      case 'delete':
+        if (await confirmAction(
+          context,
+          title: 'Supprimer ce sujet ?',
+          message: 'Tous ses messages seront supprimés.',
+          action: 'Supprimer',
+        )) {
+          try {
+            await _api.deleteTopic(t.id);
+            if (mounted) Navigator.of(context).pop();
+          } on ApiException catch (e) {
+            if (mounted) toast(context, e.message);
+          }
+        }
+    }
+  }
+
+  final _replyKey = GlobalKey<ReplyBarState>();
+
+  Future<void> _postAction(ForumPost p, String action) async {
+    switch (action) {
+      case 'edit':
+        final text = await promptText(context, title: 'Modifier le message', initial: p.content ?? '', action: 'Enregistrer', maxLines: 12);
+        if (text != null) await _run(() => _api.editPost(widget.id, p.id, text), done: 'Message modifié.');
+      case 'solution':
+        await _run(() => _api.toggleSolution(widget.id, p.id));
+      case 'delete':
+        if (await confirmAction(context, title: 'Supprimer ce message ?', action: 'Supprimer')) {
+          await _run(() => _api.deletePost(widget.id, p.id), done: 'Message supprimé.');
+        }
+      case 'quote':
+        _replyKey.currentState?.insert('> ${p.author} a écrit :\n> ${_plain(p.html).replaceAll('\n', '\n> ')}\n\n');
+    }
+  }
+
+  String _plain(String html) => html
+      .replaceAll(RegExp(r'<[^>]+>'), '')
+      .replaceAll('&amp;', '&')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#039;', "'")
+      .trim();
+
   Color _roleColor(String hex) {
     final v = int.tryParse(hex.replaceFirst('#', ''), radix: 16);
     return v == null ? VeldraColors.textMuted : Color(0xFF000000 | v);
@@ -256,7 +346,29 @@ class _TopicScreenState extends State<TopicScreen> {
   Widget build(BuildContext context) {
     final t = _topic;
     return Scaffold(
-      appBar: AppBar(title: Text(t?.title ?? widget.title, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(t?.title ?? widget.title, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (t != null && t.canReply)
+            IconButton(
+              tooltip: t.subscribed ? 'Ne plus suivre' : 'Suivre ce sujet',
+              icon: Icon(t.subscribed ? Icons.notifications_active : Icons.notifications_none),
+              onPressed: _subscribe,
+            ),
+          if (t != null && t.canModerate)
+            PopupMenuButton<String>(
+              tooltip: 'Modération',
+              icon: const Icon(Icons.shield_outlined),
+              onSelected: _moderate,
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'pin', child: Text(t.pinned ? 'Désépingler' : 'Épingler')),
+                PopupMenuItem(value: 'lock', child: Text(t.locked ? 'Déverrouiller' : 'Verrouiller')),
+                const PopupMenuItem(value: 'move', child: Text('Déplacer…')),
+                const PopupMenuItem(value: 'delete', child: Text('Supprimer le sujet')),
+              ],
+            ),
+        ],
+      ),
       body: t == null
           ? (_error != null
                 ? ErrorState(message: _error!, onRetry: () => _load(page: 1))
@@ -273,6 +385,11 @@ class _TopicScreenState extends State<TopicScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (p.solution)
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: 6),
+                              child: Pill('✓ Meilleure réponse', color: VeldraColors.success),
+                            ),
                           Row(
                             children: [
                               Text(p.author, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -288,6 +405,21 @@ class _TopicScreenState extends State<TopicScreen> {
                             children: [
                               if (p.edited) const Text('modifié', style: TextStyle(fontSize: 11, color: VeldraColors.textMuted)),
                               const Spacer(),
+                              PopupMenuButton<String>(
+                                tooltip: 'Actions',
+                                icon: const Icon(Icons.more_horiz, size: 20),
+                                onSelected: (a) => _postAction(p, a),
+                                itemBuilder: (_) => [
+                                  if (p.canEdit && p.content != null) const PopupMenuItem(value: 'edit', child: Text('Modifier')),
+                                  if (!p.first && t.canReply)
+                                    PopupMenuItem(
+                                      value: 'solution',
+                                      child: Text(p.solution ? 'Retirer la meilleure réponse' : 'Meilleure réponse'),
+                                    ),
+                                  if (p.canDelete) const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+                                  const PopupMenuItem(value: 'quote', child: Text('Citer')),
+                                ],
+                              ),
                               TextButton.icon(
                                 onPressed: () => _like(p),
                                 icon: Icon(
@@ -329,7 +461,7 @@ class _TopicScreenState extends State<TopicScreen> {
                   ),
               ],
             ),
-      bottomNavigationBar: t != null && t.canReply ? ReplyBar(hint: 'Votre réponse…', onSend: _reply) : null,
+      bottomNavigationBar: t != null && t.canReply ? ReplyBar(key: _replyKey, hint: 'Votre réponse…', onSend: _reply) : null,
     );
   }
 }
@@ -397,6 +529,53 @@ class _NewTopicScreenState extends State<NewTopicScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Recherche dans les sujets du forum.
+class ForumSearchScreen extends StatefulWidget {
+  const ForumSearchScreen({super.key});
+
+  @override
+  State<ForumSearchScreen> createState() => _ForumSearchScreenState();
+}
+
+class _ForumSearchScreenState extends State<ForumSearchScreen> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final api = context.read<ContentApi>();
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(hintText: 'Rechercher dans le forum…', isDense: true),
+          onSubmitted: (v) => setState(() => _query = v.trim()),
+        ),
+      ),
+      body: _query.length < 2
+          ? const EmptyState(icon: Icons.search, text: 'Tapez au moins deux lettres.')
+          : PagedList<TopicSummary>(
+              key: ValueKey(_query),
+              load: (page) => api.searchForum(_query, page: page),
+              emptyIcon: Icons.search_off,
+              emptyText: 'Aucun sujet trouvé.',
+              itemBuilder: (context, t) => Card(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                child: ListTile(
+                  title: Text(t.title),
+                  subtitle: Text('${t.author} · ${t.postCount} message${t.postCount > 1 ? 's' : ''}'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => TopicScreen(id: t.id, title: t.title),
+                    ),
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }

@@ -63,12 +63,16 @@ class TorrentComment {
       author = _str(j['author']),
       html = _str(j['content_html']),
       votes = _int(j['votes']),
+      voted = j['voted'] == true,
+      parentId = (j['parent_id'] as num?)?.toInt(),
       reply = j['reply'] == true,
       createdAt = _str(j['created_at']);
   final int id;
   final String author;
   final String html;
-  final int votes;
+  int votes;
+  bool voted;
+  final int? parentId;
   final bool reply;
   final String createdAt;
 }
@@ -199,8 +203,13 @@ class ForumPost {
       roleColor = _str(j['author_role_color']),
       level = _int(j['author_level']),
       html = _str(j['content_html']),
+      content = j['content']?.toString(),
       likes = _int(j['likes']),
       liked = j['liked'] == true,
+      first = j['first'] == true,
+      solution = j['solution'] == true,
+      canEdit = j['can_edit'] == true,
+      canDelete = j['can_delete'] == true,
       edited = j['edited'] == true,
       createdAt = _str(j['created_at']);
   final int id;
@@ -209,18 +218,48 @@ class ForumPost {
   final String roleColor;
   final int level;
   final String html;
+  final String? content;
   int likes;
   bool liked;
+  final bool first;
+  bool solution;
+  final bool canEdit;
+  final bool canDelete;
   final bool edited;
   final String createdAt;
 }
 
+class MoveTarget {
+  MoveTarget.fromJson(Map<String, dynamic> j) : slug = _str(j['slug']), name = _str(j['name']), category = _str(j['category']);
+  final String slug;
+  final String name;
+  final String category;
+}
+
+class Category {
+  Category.fromJson(Map<String, dynamic> j)
+    : slug = _str(j['slug']),
+      name = _str(j['name']),
+      depth = _int(j['depth']),
+      count = _int(j['count']);
+  final String slug;
+  final String name;
+  final int depth;
+  final int count;
+}
+
 class ForumTopic {
-  ForumTopic.fromJson(Map<String, dynamic> j, {required this.canReply})
+  ForumTopic.fromJson(Map<String, dynamic> j, {required this.canReply, this.canModerate = false, this.moveTargets = const []})
     : id = _int(j['id']),
       title = _str(j['title']),
       locked = j['locked'] == true,
+      pinned = j['pinned'] == true,
+      subscribed = j['subscribed'] == true,
       posts = Paged.fromJson(j, ForumPost.fromJson);
+  final bool pinned;
+  final bool subscribed;
+  final bool canModerate;
+  final List<MoveTarget> moveTargets;
   final int id;
   final String title;
   final bool locked;

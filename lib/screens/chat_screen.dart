@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -199,60 +201,105 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (info.canPost)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    for (final emoji in info.reactions)
-                      IconButton(
-                        iconSize: 30,
-                        icon: Text(emoji, style: const TextStyle(fontSize: 28)),
-                        onPressed: () {
-                          Navigator.pop(sheet);
-                          _react(m, emoji);
-                        },
-                      ),
-                  ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (info.canPost)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      for (final emoji in info.reactions)
+                        IconButton(
+                          iconSize: 30,
+                          icon: Text(emoji, style: const TextStyle(fontSize: 28)),
+                          onPressed: () {
+                            Navigator.pop(sheet);
+                            _react(m, emoji);
+                          },
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            if (m.canDelete)
-              ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: const Text('Supprimer'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  _delete(m);
-                },
-              ),
-            if (!m.mine)
-              ListTile(
-                leading: const Icon(Icons.flag_outlined),
-                title: const Text('Signaler au staff'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  _report(m);
-                },
-              ),
-            if (m.canMute)
-              for (final h in info.muteHours)
+              if (m.canDelete)
                 ListTile(
-                  leading: const Icon(Icons.volume_off_outlined),
-                  title: Text('Rendre muet ${_duration(h)}'),
+                  leading: const Icon(Icons.delete_outline),
+                  title: const Text('Supprimer'),
                   onTap: () {
                     Navigator.pop(sheet);
-                    _mute(m, h);
+                    _delete(m);
                   },
                 ),
-          ],
+              if (!m.mine)
+                ListTile(
+                  leading: const Icon(Icons.flag_outlined),
+                  title: const Text('Signaler au staff'),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    _report(m);
+                  },
+                ),
+              if (!m.mine && info.canPost)
+                ListTile(
+                  leading: const Icon(Icons.alternate_email),
+                  title: Text('Mentionner ${m.author}'),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    _mention(m.author);
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.copy),
+                title: const Text('Copier le message'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  Clipboard.setData(ClipboardData(text: m.content));
+                  _toast('Message copié.');
+                },
+              ),
+              if (m.canMute)
+                ListTile(
+                  leading: const Icon(Icons.volume_up_outlined),
+                  title: const Text('Lever le silence'),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    _unmute(m);
+                  },
+                ),
+              if (m.canMute)
+                for (final h in info.muteHours)
+                  ListTile(
+                    leading: const Icon(Icons.volume_off_outlined),
+                    title: Text('Rendre muet ${_duration(h)}'),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      _mute(m, h);
+                    },
+                  ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  void _mention(String author) {
+    final text = _input.text;
+    _input.text = '${text.isEmpty || text.endsWith(' ') ? text : '$text '}@$author ';
+    _input.selection = TextSelection.collapsed(offset: _input.text.length);
+  }
+
+  Future<void> _unmute(ChatMessage m) async {
+    try {
+      await _api.unmute(m.userId);
+      _toast('${m.author} peut de nouveau écrire.');
+    } on ApiException catch (e) {
+      _toast(e.message);
+    }
   }
 
   String _duration(int hours) => switch (hours) {

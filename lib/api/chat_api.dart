@@ -73,4 +73,6 @@ class ChatApi {
     final data = await _client.post('/chat/membres/$userId/silence', {'hours': hours});
     return (data['until'] ?? '').toString();
   }
+
+  Future<void> unmute(int userId) => _client.post('/chat/membres/$userId/silence/lever');
 }

@@ -16,13 +16,38 @@ class ContentApi {
     bool freeleech = false,
     bool exclusive = false,
     String sort = 'recent',
+    String? category,
   }) async => Paged.fromJson(
     await _client.get(
       '/torrents',
-      query: {if (q.isNotEmpty) 'q': q, 'page': '$page', if (freeleech) 'freeleech': '1', if (exclusive) 'exclusif': '1', 'tri': sort},
+      query: {
+        if (q.isNotEmpty) 'q': q,
+        'categorie': ?category,
+        'page': '$page',
+        if (freeleech) 'freeleech': '1',
+        if (exclusive) 'exclusif': '1',
+        'tri': sort,
+      },
     ),
     TorrentSummary.fromJson,
   );
+
+  Future<List<Category>> categories() async => [
+    for (final c in ((await _client.get('/categories'))['items'] as List? ?? const []))
+      Category.fromJson(Map<String, dynamic>.from(c as Map)),
+  ];
+
+  Future<({List<int> bytes, String filename})> downloadTorrent(int id) => _client.download('/torrents/$id/fichier');
+
+  Future<String?> nfo(int id) async => (await _client.get('/torrents/$id/nfo'))['nfo']?.toString();
+
+  Future<void> replyComment(int torrentId, int commentId, String content) =>
+      _client.post('/torrents/$torrentId/commentaires/$commentId/reponse', {'content': content});
+
+  Future<({bool voted, int votes})> voteComment(int torrentId, int commentId) async {
+    final d = await _client.post('/torrents/$torrentId/commentaires/$commentId/vote');
+    return (voted: d['voted'] == true, votes: (d['votes'] as num?)?.toInt() ?? 0);
+  }
 
   Future<TorrentDetail> torrent(int id, {int commentPage = 1}) async {
     final data = await _client.get('/torrents/$id', query: {'page': '$commentPage'});
@@ -77,7 +102,12 @@ class ContentApi {
 
   Future<ForumTopic> topic(int id, {int page = 1}) async {
     final data = await _client.get('/forum/sujets/$id', query: {'page': '$page'});
-    return ForumTopic.fromJson(Map<String, dynamic>.from(data['topic'] as Map), canReply: data['can_reply'] == true);
+    return ForumTopic.fromJson(
+      Map<String, dynamic>.from(data['topic'] as Map),
+      canReply: data['can_reply'] == true,
+      canModerate: data['can_moderate'] == true,
+      moveTargets: [for (final m in (data['move_targets'] as List? ?? const [])) MoveTarget.fromJson(Map<String, dynamic>.from(m as Map))],
+    );
   }
 
   Future<void> replyTopic(int id, String content) => _client.post('/forum/sujets/$id/repondre', {'content': content});
@@ -89,4 +119,25 @@ class ContentApi {
     final data = await _client.post('/forum/sujets/$topicId/messages/$postId/aime');
     return (liked: data['liked'] == true, likes: (data['likes'] as num?)?.toInt() ?? 0);
   }
+
+  Future<Paged<TopicSummary>> searchForum(String q, {int page = 1}) async =>
+      Paged.fromJson(await _client.get('/forum/recherche', query: {'q': q, 'page': '$page'}), TopicSummary.fromJson);
+
+  Future<void> editPost(int topicId, int postId, String content) =>
+      _client.post('/forum/sujets/$topicId/messages/$postId/modifier', {'content': content});
+
+  Future<void> deletePost(int topicId, int postId) => _client.post('/forum/sujets/$topicId/messages/$postId/supprimer');
+
+  Future<bool> toggleSolution(int topicId, int postId) async =>
+      (await _client.post('/forum/sujets/$topicId/messages/$postId/solution'))['solution'] == true;
+
+  Future<bool> toggleSubscribe(int topicId) async => (await _client.post('/forum/sujets/$topicId/suivre'))['subscribed'] == true;
+
+  Future<void> pinTopic(int id) => _client.post('/forum/sujets/$id/epingler');
+
+  Future<void> lockTopic(int id) => _client.post('/forum/sujets/$id/verrouiller');
+
+  Future<void> moveTopic(int id, String forum) => _client.post('/forum/sujets/$id/deplacer', {'forum': forum});
+
+  Future<void> deleteTopic(int id) => _client.post('/forum/sujets/$id/supprimer');
 }

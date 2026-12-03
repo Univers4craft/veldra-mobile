@@ -112,10 +112,16 @@ class ReplyBar extends StatefulWidget {
   final int maxLength;
 
   @override
-  State<ReplyBar> createState() => _ReplyBarState();
+  State<ReplyBar> createState() => ReplyBarState();
 }
 
-class _ReplyBarState extends State<ReplyBar> {
+class ReplyBarState extends State<ReplyBar> {
+  /// Ajoute du texte (une citation) à la saisie en cours.
+  void insert(String text) {
+    _controller.text = _controller.text + text;
+    _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+  }
+
   final _controller = TextEditingController();
   bool _busy = false;
 
@@ -173,4 +179,52 @@ class _ReplyBarState extends State<ReplyBar> {
 
 void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Demande un texte (réponse, motif…) ; null si annulé ou vide.
+Future<String?> promptText(
+  BuildContext context, {
+  required String title,
+  String hint = '',
+  String action = 'Valider',
+  String initial = '',
+  int maxLines = 6,
+}) async {
+  final controller = TextEditingController(text: initial);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        minLines: 1,
+        maxLines: maxLines,
+        decoration: InputDecoration(hintText: hint),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(action)),
+      ],
+    ),
+  );
+  final text = controller.text.trim();
+  controller.dispose();
+  return ok == true && text.isNotEmpty ? text : null;
+}
+
+/// Confirmation d'une action qui ne se défait pas.
+Future<bool> confirmAction(BuildContext context, {required String title, String message = '', String action = 'Confirmer'}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: message.isEmpty ? null : Text(message),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(action)),
+      ],
+    ),
+  );
+  return ok == true;
 }

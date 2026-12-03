@@ -36,6 +36,32 @@ class ApiClient {
     return _send(() => _http.get(uri, headers: _headers()));
   }
 
+  /// Fichier binaire (le `.torrent`), avec le nom proposé par le site.
+  Future<({List<int> bytes, String filename})> download(String path) async {
+    final http.Response response;
+    try {
+      response = await _http.get(Uri.parse(_base + path), headers: _headers()).timeout(_timeout);
+    } on TimeoutException {
+      throw ApiException(0, 'reseau', 'Le site ne répond pas. Vérifiez votre connexion.');
+    } on SocketException {
+      throw ApiException(0, 'reseau', 'Pas de connexion au site. Vérifiez votre réseau.');
+    }
+    if (response.statusCode != 200) {
+      Map<String, dynamic> data = {};
+      try {
+        final d = jsonDecode(utf8.decode(response.bodyBytes));
+        if (d is Map<String, dynamic>) data = d;
+      } on FormatException {
+        // Corps non JSON.
+      }
+      throw ApiException(response.statusCode, (data['error'] ?? '').toString(), _message(response.statusCode, data));
+    }
+    final disposition = response.headers['content-disposition'] ?? '';
+    final match = RegExp(r'filename="([^"]+)"').firstMatch(disposition);
+    final name = (match?.group(1) ?? 'veldra.torrent').replaceAll(RegExp(r'[/\\]'), '_');
+    return (bytes: response.bodyBytes, filename: name);
+  }
+
   Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body]) {
     final uri = Uri.parse(_base + path);
     return _send(() => _http.post(uri, headers: _headers(json: true), body: jsonEncode(body ?? <String, dynamic>{})));

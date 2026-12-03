@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../api/api_exception.dart';
 import '../api/content_api.dart';
@@ -52,6 +56,73 @@ class _TorrentScreenState extends State<TorrentScreen> {
     }
   }
 
+  Future<void> _vote(TorrentComment c) async {
+    try {
+      final r = await _api.voteComment(widget.id, c.id);
+      if (mounted) {
+        setState(() {
+          c.voted = r.voted;
+          c.votes = r.votes;
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    }
+  }
+
+  Future<void> _reply(TorrentComment c) async {
+    final text = await promptText(context, title: 'Répondre à ${c.author}', hint: 'Votre réponse…', action: 'Répondre');
+    if (text == null) return;
+    try {
+      await _api.replyComment(widget.id, c.id, text);
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    }
+  }
+
+  Future<void> _showNfo() async {
+    try {
+      final nfo = await _api.nfo(widget.id);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: const Text('NFO')),
+            body: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: SelectableText(nfo ?? '', style: const TextStyle(fontFamily: 'monospace', fontSize: 11, height: 1.15)),
+              ),
+            ),
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.status == 404 ? 'Pas de NFO pour ce torrent.' : e.message);
+    }
+  }
+
+  /// Récupère le `.torrent` (avec la clé du membre) et le propose aux
+  /// applications du téléphone : client BitTorrent, fichiers, partage.
+  Future<void> _download() async {
+    try {
+      final file = await _api.downloadTorrent(widget.id);
+      final dir = await getTemporaryDirectory();
+      final path = '${dir.path}/${file.filename}';
+      await File(path).writeAsBytes(file.bytes, flush: true);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(path, mimeType: 'application/x-bittorrent')],
+          title: file.filename,
+        ),
+      );
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    }
+  }
+
   Future<bool> _comment(String text) async {
     try {
       await _api.comment(widget.id, text);
@@ -70,6 +141,9 @@ class _TorrentScreenState extends State<TorrentScreen> {
       appBar: AppBar(
         title: Text(widget.title, overflow: TextOverflow.ellipsis),
         actions: [
+          if (t != null && t.canDownload)
+            IconButton(tooltip: 'Télécharger le .torrent', icon: const Icon(Icons.download), onPressed: _download),
+          if (t != null) IconButton(tooltip: 'NFO', icon: const Icon(Icons.description_outlined), onPressed: _showNfo),
           if (t != null)
             IconButton(
               tooltip: t.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
@@ -172,19 +246,29 @@ class _TorrentScreenState extends State<TorrentScreen> {
                   children: [
                     Row(
                       children: [
+                        if (c.reply) const Icon(Icons.subdirectory_arrow_right, size: 16, color: VeldraColors.textMuted),
                         Text(c.author, style: const TextStyle(fontWeight: FontWeight.w600)),
                         const Spacer(),
-                        if (c.votes > 0) ...[
-                          const Icon(Icons.thumb_up_alt_outlined, size: 14, color: VeldraColors.textMuted),
-                          const SizedBox(width: 4),
-                          Text('${c.votes}', style: const TextStyle(fontSize: 12, color: VeldraColors.textMuted)),
-                          const SizedBox(width: 8),
-                        ],
                         Text(shortDate(c.createdAt), style: const TextStyle(fontSize: 12, color: VeldraColors.textMuted)),
                       ],
                     ),
                     const SizedBox(height: 6),
                     SiteHtml(c.html),
+                    Row(
+                      children: [
+                        TextButton.icon(
+                          onPressed: t.canComment ? () => _vote(c) : null,
+                          icon: Icon(c.voted ? Icons.thumb_up : Icons.thumb_up_alt_outlined, size: 16),
+                          label: Text('${c.votes}'),
+                        ),
+                        if (t.canComment && !c.reply)
+                          TextButton.icon(
+                            onPressed: () => _reply(c),
+                            icon: const Icon(Icons.reply, size: 16),
+                            label: const Text('Répondre'),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
