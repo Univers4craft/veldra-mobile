@@ -21,7 +21,7 @@ L'application parle uniquement au site, par son API mobile. Elle ne contient auc
 | Tablettes, grands écrans et écrans pliants (Galaxy Fold…) | ✅ |
 | Signaler un bug depuis l'application | ✅ |
 | Notifications sur le téléphone, réglables type par type (dont « tout le forum », exclusif à l'application) | ✅ |
-| Administration pour l'équipe : torrents à valider, signalements, avertissements, membres, chat du staff, annonces, paramètres | ✅ |
+| Administration pour l'équipe : torrents à valider (avec tout ce que l'auteur a fourni : description, NFO, attributs, captures, fichiers), signalements, avertissements, membres, chat du staff, annonces, paramètres | ✅ |
 | Mises à jour depuis l'application | ✅ |
 
 ## Installer sur Android
@@ -59,7 +59,7 @@ Sur le site, ouvrez **Paramètres → Accès**, section « Se connecter avec mon
 
 ## Notifications
 
-L'application vérifie elle-même ce qui est nouveau sur veldra.cc, en arrière-plan (toutes les 15 minutes au minimum, c'est la limite d'Android) et à chaque ouverture. Aucun service tiers (comme Firebase) ne reçoit vos notifications. Chaque type d'alerte se règle dans Menu → Paramètres. Si Android n'autorise pas les notifications de Veldra, elles apparaissent désactivées ; les activer demande l'autorisation au téléphone.
+L'application vérifie elle-même ce qui est nouveau sur veldra.cc, en arrière-plan (toutes les 15 minutes au minimum, c'est la limite d'Android) et à chaque ouverture. Aucun service tiers (comme Firebase) ne reçoit vos notifications. Toucher une notification ouvre directement l'écran concerné (torrent, conversation, sujet, salon du chat, file de validation…). Quand l'application est ouverte, les nouvelles (dont les mentions dans le chat) arrivent en une demi-minute. Chaque type d'alerte se règle dans Menu → Paramètres. Si Android n'autorise pas les notifications de Veldra, elles apparaissent désactivées ; les activer demande l'autorisation au téléphone.
 
 ## Roue de la fortune et succès
 

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
 import '../api/api_exception.dart';
+import '../navigation/site_links.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/format.dart';
@@ -97,7 +98,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         final n = items[i];
                         final unread = n['read'] != true;
                         return ListTile(
-                          onTap: () => _read(n),
+                          onTap: () {
+                            _read(n);
+                            openSiteLink(n['url']?.toString());
+                          },
                           leading: Icon(_icon((n['type'] ?? '').toString()), color: unread ? VeldraColors.primary : VeldraColors.textMuted),
                           title: Text(
                             (n['title'] ?? '').toString(),

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../state/session_state.dart';
+import '../navigation/site_links.dart';
 import '../update/update_dialog.dart';
 import '../widgets/adaptive.dart';
 
@@ -25,15 +28,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final _visited = <int>{0};
   int _unreadMessages = 0;
   int _unreadNotifications = 0;
+  Timer? _live;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    shellTab.addListener(_onTabRequest);
     _startNotifications();
+    _goLive(true);
     // Une vérification discrète par lancement : sans réseau ou sans nouvelle
     // version, rien ne s'affiche.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Une notification touchée au lancement ouvre son écran.
+      openPendingLink();
       await _offerBiometric();
       if (mounted) await checkForUpdateOnce(context);
     });
@@ -42,12 +50,32 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    shellTab.removeListener(_onTabRequest);
+    shellReady = false;
+    _live?.cancel();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refreshBadges();
+    final open = state == AppLifecycleState.resumed;
+    if (open) _refreshBadges();
+    _goLive(open);
+  }
+
+  /// Application ouverte : les notifications (mentions dans le chat,
+  /// messages…) arrivent en une demi-minute, sans attendre la vérification
+  /// en arrière-plan d'Android (15 minutes au mieux).
+  void _goLive(bool on) {
+    _live?.cancel();
+    if (on) _live = Timer.periodic(const Duration(seconds: 30), (_) => _refreshBadges());
+  }
+
+  void _onTabRequest() {
+    final i = shellTab.value;
+    if (i == null) return;
+    shellTab.value = null;
+    _select(i);
   }
 
   Future<void> _startNotifications() async {

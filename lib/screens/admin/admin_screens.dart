@@ -4,6 +4,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/format.dart';
 import 'admin_page.dart';
+import 'pending_details.dart';
 
 /// File des torrents à valider.
 class AdminTorrentsScreen extends StatelessWidget {
@@ -47,7 +48,8 @@ class AdminTorrentsScreen extends StatelessWidget {
                         const SizedBox(height: 4),
                         Pill('Seed : ${str(seeds[str(t['id'])])}', color: VeldraColors.accent),
                       ],
-                      const SizedBox(height: 8),
+                      PendingDetails(key: ValueKey('detail-${t['id']}'), id: (t['id'] as num).toInt()),
+                      const SizedBox(height: 4),
                       Row(
                         children: [
                           FilledButton.icon(

@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../api/api_client.dart';
+import '../navigation/site_links.dart';
 import 'notification_prefs.dart';
 
 const _task = 'veldra-notifications';
@@ -41,8 +42,23 @@ class NotificationChecker {
         android: AndroidInitializationSettings('ic_notification'),
         iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
       ),
+      // Toucher une notification ouvre l'écran concerné.
+      onDidReceiveNotificationResponse: (r) => openSiteLink(r.payload),
     );
     _initialized = true;
+  }
+
+  /// Au démarrage : si l'application a été ouverte en touchant une
+  /// notification, son écran s'ouvrira dès que l'accueil sera prêt.
+  static Future<void> handleLaunch() async {
+    if (kIsWeb) return;
+    try {
+      await _init();
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) openSiteLink(launch!.notificationResponse?.payload);
+    } catch (_) {
+      // Sans incidence : l'application s'ouvre simplement sur l'accueil.
+    }
   }
 
   /// Demande l'autorisation d'afficher des notifications (Android 13+, iOS).
@@ -148,7 +164,7 @@ class NotificationChecker {
       for (final n in (data['notifications'] as List? ?? const [])) {
         final m = Map<String, dynamic>.from(n as Map);
         final category = NotificationPrefs.categoryOf((m['type'] ?? '').toString());
-        if (prefs.isOn(category)) await _show(id++, 'Veldra', (m['title'] ?? '').toString(), category);
+        if (prefs.isOn(category)) await _show(id++, 'Veldra', (m['title'] ?? '').toString(), category, link: m['url']?.toString());
       }
     }
 
@@ -163,7 +179,7 @@ class NotificationChecker {
       now[key] = at;
       if (!first && show && seen[key] != at && prefs.isOn('messages')) {
         final who = (m['partners'] ?? '').toString();
-        await _show(id++, who.isEmpty ? 'Nouveau message' : who, (m['preview'] ?? '').toString(), 'messages');
+        await _show(id++, who.isEmpty ? 'Nouveau message' : who, (m['preview'] ?? '').toString(), 'messages', link: '/messages/$key');
       }
     }
     await prefs.setConversationsSeen(jsonEncode(now));
@@ -173,10 +189,16 @@ class NotificationChecker {
       final pending = (staff['pending_torrents'] as num?)?.toInt() ?? 0;
       final reports = (staff['open_reports'] as num?)?.toInt() ?? 0;
       if (!first && show && pending > prefs.pendingTorrents && prefs.isOn('staff_torrents')) {
-        await _show(id++, 'Modération', '$pending torrent${pending > 1 ? 's' : ''} à valider.', 'staff');
+        await _show(id++, 'Modération', '$pending torrent${pending > 1 ? 's' : ''} à valider.', 'staff', link: '/moderation/torrents');
       }
       if (!first && show && reports > prefs.openReports && prefs.isOn('staff_reports')) {
-        await _show(id++, 'Modération', '$reports signalement${reports > 1 ? 's' : ''} ouvert${reports > 1 ? 's' : ''}.', 'staff');
+        await _show(
+          id++,
+          'Modération',
+          '$reports signalement${reports > 1 ? 's' : ''} ouvert${reports > 1 ? 's' : ''}.',
+          'staff',
+          link: '/moderation/signalements',
+        );
       }
       await prefs.setPendingTorrents(pending);
       await prefs.setOpenReports(reports);
@@ -191,9 +213,16 @@ class NotificationChecker {
           p['new_topic'] == true ? 'Nouveau sujet · ${p['forum']}' : 'Forum · ${p['topic_title']}',
           p['new_topic'] == true ? '${p['author']} : ${p['topic_title']}' : '${p['author']} a répondu.',
           'forum',
+          link: '/forum/sujets/${p['topic_id']}',
         );
       } else {
-        await _show(id++, 'Forum', '${posts.length} nouveaux messages, dont « ${posts.first['topic_title']} ».', 'forum');
+        await _show(
+          id++,
+          'Forum',
+          '${posts.length} nouveaux messages, dont « ${posts.first['topic_title']} ».',
+          'forum',
+          link: '/forum/sujets/${posts.first['topic_id']}',
+        );
       }
     }
 
@@ -215,7 +244,7 @@ class NotificationChecker {
     'staff_reports': ('Modération', Importance.high),
   };
 
-  static Future<void> _show(int id, String title, String body, String channel) async {
+  static Future<void> _show(int id, String title, String body, String channel, {String? link}) async {
     if (kIsWeb) return;
     final (name, importance) = _channels[channel] ?? ('Veldra', Importance.defaultImportance);
     final channelId = 'veldra_${name.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '_')}';
@@ -223,6 +252,7 @@ class NotificationChecker {
       id: id,
       title: title,
       body: body,
+      payload: link,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           channelId,

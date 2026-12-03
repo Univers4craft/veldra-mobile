@@ -9,6 +9,7 @@ import '../api/api_exception.dart';
 import '../api/chat_api.dart';
 import '../api/models.dart';
 import '../config.dart';
+import '../navigation/site_links.dart';
 import '../theme.dart';
 import '../widgets/chat_bubble.dart';
 
@@ -51,6 +52,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _scroll.addListener(_onScroll);
     _input.addListener(_wake);
     _info = _api.cachedInfo();
+    chatChannel.addListener(_onChannelRequest);
     _loadInfo();
   }
 
@@ -69,6 +71,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    chatChannel.removeListener(_onChannelRequest);
     _timer?.cancel();
     _input.dispose();
     _scroll.dispose();
@@ -98,6 +101,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (wasCalm && _timer?.isActive == true) _schedule();
   }
 
+  /// Salon demandé par une notification de mention, s'il existe.
+  String? _requested(ChatInfo info) {
+    final slug = chatChannel.value;
+    if (slug == null) return null;
+    chatChannel.value = null;
+    return info.channels.any((c) => c.slug == slug) ? slug : null;
+  }
+
+  void _onChannelRequest() {
+    final info = _info;
+    if (info == null || chatChannel.value == null) return;
+    final slug = _requested(info);
+    if (slug != null && slug != _channel) _openChannel(slug);
+  }
+
   Future<void> _loadInfo() async {
     try {
       final info = await _api.info();
@@ -105,7 +123,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       setState(() {
         _info = info;
         _error = null;
-        _channel ??= info.channels.isEmpty ? null : info.channels.first.slug;
+        _channel = _requested(info) ?? _channel ?? (info.channels.isEmpty ? null : info.channels.first.slug);
       });
       await _openChannel(_channel);
     } on ApiException catch (e) {

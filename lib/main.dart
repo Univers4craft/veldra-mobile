@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,8 @@ import 'api/chat_api.dart';
 import 'api/content_api.dart';
 import 'api/games_api.dart';
 import 'api/rewards_api.dart';
+import 'navigation/site_links.dart';
+import 'notifications/notification_checker.dart';
 import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
@@ -39,6 +42,7 @@ Future<void> main() async {
       }
     };
   await client.warmCache();
+  unawaited(NotificationChecker.handleLaunch());
   final session = SessionState(client)..restore();
   final appearance = await AppearanceState.load();
 
@@ -101,6 +105,7 @@ class _VeldraAppState extends State<VeldraApp> {
       title: 'Veldra',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
+      navigatorKey: navigatorKey,
       theme: theme,
       builder: (context, child) {
         final mq = MediaQuery.of(context);
