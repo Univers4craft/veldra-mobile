@@ -144,34 +144,43 @@ class ReplyBarState extends State<ReplyBar> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-        decoration: BoxDecoration(
-          color: VeldraColors.surface,
-          border: Border(top: BorderSide(color: VeldraColors.border)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                minLines: 1,
-                maxLines: 5,
-                maxLength: widget.maxLength,
-                decoration: InputDecoration(hintText: widget.hint, counterText: '', isDense: true),
+    // Placée en bas d'écran (bottomNavigationBar), la barre n'est pas
+    // remontée par Scaffold quand le clavier s'ouvre : on la décale
+    // nous-mêmes de la hauteur du clavier. Dans le corps d'un écran, le
+    // Scaffold a déjà retiré cette hauteur et le décalage vaut zéro.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: SafeArea(
+        top: false,
+        bottom: keyboard == 0,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+          decoration: BoxDecoration(
+            color: VeldraColors.surface,
+            border: Border(top: BorderSide(color: VeldraColors.border)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  minLines: 1,
+                  maxLines: 5,
+                  maxLength: widget.maxLength,
+                  decoration: InputDecoration(hintText: widget.hint, counterText: '', isDense: true),
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            IconButton.filled(
-              tooltip: 'Envoyer',
-              onPressed: _busy ? null : _send,
-              icon: _busy
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.send),
-            ),
-          ],
+              const SizedBox(width: 6),
+              IconButton.filled(
+                tooltip: 'Envoyer',
+                onPressed: _busy ? null : _send,
+                icon: _busy
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.send),
+              ),
+            ],
+          ),
         ),
       ),
     );
