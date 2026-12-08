@@ -14,6 +14,7 @@ import 'games/games_screen.dart';
 import 'hit_and_run_screen.dart';
 import 'messages_screen.dart';
 import 'notifications_screen.dart';
+import 'web_login_screen.dart';
 import 'wheel_screen.dart';
 
 /// Tout ce qui n'a pas son onglet : jeux, messages, compte, administration…
@@ -68,6 +69,7 @@ class MenuScreen extends StatelessWidget {
               _Tile('⭐', 'Favoris', VeldraColors.gold, () => _open(context, const FavoritesScreen())),
               _Tile('🌱', 'Suivi du seed', VeldraColors.success, () => _open(context, const HitAndRunScreen())),
               _Tile('👤', 'Mon compte', VeldraColors.primary, () => _open(context, const AccountScreen())),
+              _Tile('💻', 'Connexion au site', VeldraColors.accent, () => _open(context, const WebLoginScreen())),
               _Tile('🏆', 'Succès', VeldraColors.gold, () => _open(context, const AchievementsScreen())),
               _Tile('⚙️', 'Paramètres', VeldraColors.textMuted, () => _open(context, const AppSettingsScreen())),
               _Tile('🐞', 'Signaler un bug', VeldraColors.danger, () => _open(context, const BugReportScreen())),

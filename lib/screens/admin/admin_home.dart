@@ -48,7 +48,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 
   Future<void> _unlock() async {
-    if (await askSecretCode(context, _api)) await _load();
+    if (await askTotpCode(context, _api)) await _load();
   }
 
   Future<void> _lock() async {
@@ -96,7 +96,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       subtitle: Text(
                         elevated
                             ? 'Elle se reverrouille seule après ${d['elevation_minutes']} minutes.'
-                            : 'Votre code secret sera demandé avant toute action.',
+                            : 'Le code de votre application d’authentification sera demandé avant toute action.',
                       ),
                       trailing: elevated ? null : FilledButton(onPressed: _unlock, child: const Text('Déverrouiller')),
                     ),

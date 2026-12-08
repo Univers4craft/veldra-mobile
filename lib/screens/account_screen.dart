@@ -9,6 +9,7 @@ import '../widgets/adaptive.dart';
 import '../widgets/format.dart';
 import 'account_switch_sheet.dart';
 import 'app_settings_screen.dart';
+import 'web_login_screen.dart';
 
 /// Compte : statistiques, appareils connectés, changement de compte, déconnexion.
 class AccountScreen extends StatefulWidget {
@@ -123,6 +124,16 @@ class _AccountScreenState extends State<AccountScreen> {
                   ),
                 ),
               const SizedBox(height: 20),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.qr_code_scanner),
+                  title: const Text('Connexion au site'),
+                  subtitle: const Text('Scanner le QR code de la page de connexion du site'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WebLoginScreen())),
+                ),
+              ),
+              const SizedBox(height: 8),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.settings_outlined),

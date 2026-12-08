@@ -77,9 +77,13 @@ Menu → **Signaler un bug** : le rapport devient une issue publique dans ce dé
 
 Les listes (accueil, torrents, forum, jeux, chat) s'affichent tout de suite avec la dernière version connue pendant que la nouvelle arrive, et les affiches déjà vues ne sont pas retéléchargées. Ce cache reste dans le dossier privé de l'application et est effacé à la déconnexion ; les messages privés n'y entrent pas.
 
+## Se connecter au site avec le téléphone
+
+Sur la page de connexion du site, choisissez « Se connecter avec mon téléphone » (la fonction s'active dans Paramètres → Sécurité). Dans l'application, ouvrez Menu → **Connexion au site** (ou l'onglet Compte) et visez le QR code. L'application demande de confirmer que c'est bien vous qui avez affiché ce code, et de recopier le nombre à 2 chiffres indiqué sous le QR code. N'approuvez jamais un QR code que quelqu'un vous a envoyé : il ouvrirait votre compte sur son écran.
+
 ## Administration
 
-Les membres de l'équipe retrouvent l'administration du site dans Menu → Administration. Le code de l'application étant public, c'est le serveur qui protège tout : à chaque action, il revérifie la session, la permission exacte du compte, et demande de ressaisir le code secret (valable 15 minutes, pour ce seul téléphone). Après 5 codes faux, la session est fermée. La console du propriétaire, la maintenance et le déploiement restent réservés au site.
+Les membres de l'équipe retrouvent l'administration du site dans Menu → Administration. Le code de l'application étant public, c'est le serveur qui protège tout : à chaque action, il revérifie la session, la permission exacte du compte, et demande le code à 6 chiffres de votre application d'authentification (double authentification, valable 15 minutes, pour ce seul téléphone). La double authentification doit donc être activée sur le site (Paramètres → Sécurité → Double authentification) ; sans elle, l'application explique comment faire. Après 5 codes faux, la session est fermée. La console du propriétaire, la maintenance et le déploiement restent réservés au site.
 
 ## Les jeux et le bonus mobile
 
